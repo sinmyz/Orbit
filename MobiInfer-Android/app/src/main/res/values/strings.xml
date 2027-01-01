@@ -1221,18 +1221,14 @@
     <string name="language_picker_subtitle">Choose the app language</string>
     <string name="settings_page_download">Model Downloads</string>
     <string name="settings_page_debug">Parameters &amp; diagnostics</string>
-    <string name="performance_mode_title">Performance mode (8000 MB)</string>
-    <string name="performance_mode_summary">Keeps the original elastic expert cache. Uses 8000 MB, I/O and prefill-warm tuning; the native window still shrinks to available memory. All features kept.</string>
+    <string name="performance_mode_title">Performance mode</string>
+    <string name="performance_mode_summary">Keeps the elastic expert cache. No fixed 8000 MB budget; applies I/O, lookahead and prefill-warm tuning. The native window still follows live available memory. All features kept.</string>
     <string name="performance_mode_enabled">Performance mode enabled; applies on next model load</string>
     <string name="performance_mode_disabled">Switched back to safe mode; applies on next model load</string>
     <string name="update_channel_unconfigured">Update service is not configured yet</string>
     <string name="config_section_inference">Inference &amp; memory</string>
     <string name="config_section_duplex">Duplex voice</string>
     <string name="config_section_image">Image generation</string>
-    <string name="spec_ddtree_title">Speculative tree DDTree (experimental, lossless)</string>
-    <string name="spec_ddtree_summary">Off by default. Applies on next model load; only changes the speculative verification tree, not model precision. On DSpine with block size >= 8 it enables the deeper tree (n_max=7, rows=8). Experimental; may affect stability.</string>
-    <string name="spec_ddtree_enabled">DDTree enabled; applies on next model load</string>
-    <string name="spec_ddtree_disabled">DDTree disabled; applies on next model load</string>
     <string name="static_window_title">Static window + phase_reuse (experiment)</string>
     <string name="static_window_summary">Off by default. Only applies when the selected context is below 64K (e.g. 32K/16K). Uses the 3800 MB static window and native phase_reuse; at 128K it is ignored and elastic cache is used. Off restores elastic. Applies on next model load.</string>
     <string name="static_window_enabled">Static window experiment enabled; applies on next model load</string>

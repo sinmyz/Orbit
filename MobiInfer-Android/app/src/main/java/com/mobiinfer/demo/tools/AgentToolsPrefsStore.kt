@@ -90,16 +90,21 @@ data class AgentToolsConfig(
     val webSearchApiKey: String = "",
     val webSearchCustomMethod: CustomJsonHttpMethod = CustomJsonHttpMethod.GET,
     val mcpServers: List<StoredMcpServer> = emptyList(),
+    val askUserEnabled: Boolean = false,
+    val systemToolsEnabled: Boolean = false,
 ) {
     val enabledMcpServers: List<StoredMcpServer>
         get() = mcpServers.filter { it.enabled }
 
     val hasAnyEnabledTool: Boolean
-        get() = webFetchEnabled || webSearchEnabled || enabledMcpServers.isNotEmpty()
+        get() = webFetchEnabled || webSearchEnabled || askUserEnabled || systemToolsEnabled ||
+            enabledMcpServers.isNotEmpty()
 
     val enabledFeatureCount: Int
         get() = (if (webFetchEnabled) 1 else 0) +
             (if (webSearchEnabled) 1 else 0) +
+            (if (askUserEnabled) 1 else 0) +
+            (if (systemToolsEnabled) 1 else 0) +
             enabledMcpServers.size
 
     fun effectiveWebSearchEndpoint(): String {
@@ -125,6 +130,8 @@ data class AgentToolsConfig(
         val sb = StringBuilder(256)
         sb.append("wf=").append(webFetchEnabled)
         sb.append(";ws=").append(webSearchEnabled)
+        sb.append(";ask=").append(askUserEnabled)
+        sb.append(";sys=").append(systemToolsEnabled)
         if (webSearchEnabled) {
             sb.append(':').append(webSearchProvider.wireName)
         }
@@ -151,7 +158,7 @@ data class AgentToolsConfig(
     }
 
     override fun toString(): String =
-        "AgentToolsConfig(webFetchEnabled=$webFetchEnabled, webSearchEnabled=$webSearchEnabled, " +
+        "AgentToolsConfig(webFetchEnabled=$webFetchEnabled, webSearchEnabled=$webSearchEnabled, askUserEnabled=$askUserEnabled, systemToolsEnabled=$systemToolsEnabled, " +
             "webSearchProvider=$webSearchProvider, " +
             "webSearchEndpoint=${McpServerConfig.redactEndpointUrl(effectiveWebSearchEndpoint())}, " +
             "webSearchApiKey=${if (webSearchApiKey.isEmpty()) "<empty>" else "<redacted>"}, " +
@@ -181,6 +188,8 @@ object AgentToolsPrefsStore {
 
     const val KEY_WEB_FETCH_ENABLED: String = "web_fetch_enabled"
     const val KEY_WEB_SEARCH_ENABLED: String = "web_search_enabled"
+    const val KEY_ASK_USER_ENABLED: String = "ask_user_enabled"
+    const val KEY_SYSTEM_TOOLS_ENABLED: String = "system_tools_enabled"
     const val KEY_WEB_SEARCH_PROVIDER: String = "web_search_provider"
     const val KEY_WEB_SEARCH_ENDPOINT: String = "web_search_endpoint"
     const val KEY_WEB_SEARCH_API_KEY: String = "web_search_api_key"
@@ -218,6 +227,8 @@ object AgentToolsPrefsStore {
         return AgentToolsConfig(
             webFetchEnabled = preferences.getBoolean(KEY_WEB_FETCH_ENABLED, false),
             webSearchEnabled = preferences.getBoolean(KEY_WEB_SEARCH_ENABLED, false),
+            askUserEnabled = preferences.getBoolean(KEY_ASK_USER_ENABLED, false),
+            systemToolsEnabled = preferences.getBoolean(KEY_SYSTEM_TOOLS_ENABLED, false),
             webSearchProvider = provider,
             webSearchEndpoint = search.endpointUrl,
             webSearchApiKey = search.apiKey.orEmpty(),
@@ -233,6 +244,8 @@ object AgentToolsPrefsStore {
         preferences.edit()
             .putBoolean(KEY_WEB_FETCH_ENABLED, config.webFetchEnabled)
             .putBoolean(KEY_WEB_SEARCH_ENABLED, config.webSearchEnabled)
+            .putBoolean(KEY_ASK_USER_ENABLED, config.askUserEnabled)
+            .putBoolean(KEY_SYSTEM_TOOLS_ENABLED, config.systemToolsEnabled)
             .putWebSearchSettings(preferences, config.toWebSearchProviderConfig())
             .putString(KEY_MCP_SERVERS_JSON, serializeMcpServersJson(config.mcpServers))
             .apply()
@@ -244,6 +257,12 @@ object AgentToolsPrefsStore {
     fun setWebFetchEnabled(preferences: SharedPreferences, enabled: Boolean) {
         preferences.edit().putBoolean(KEY_WEB_FETCH_ENABLED, enabled).apply()
     }
+
+    fun setAskUserEnabled(context: Context, enabled: Boolean) =
+        prefs(context).edit().putBoolean(KEY_ASK_USER_ENABLED, enabled).apply()
+
+    fun setSystemToolsEnabled(context: Context, enabled: Boolean) =
+        prefs(context).edit().putBoolean(KEY_SYSTEM_TOOLS_ENABLED, enabled).apply()
 
     fun setWebSearchEnabled(context: Context, enabled: Boolean) =
         setWebSearchEnabled(prefs(context), enabled)

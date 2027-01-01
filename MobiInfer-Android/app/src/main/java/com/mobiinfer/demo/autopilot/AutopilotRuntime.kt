@@ -22,7 +22,6 @@ internal object AutopilotRuntime {
     private const val KEY_PERF_MODE = "performance_mode_8000"
     private const val KEY_PERF_MODE_RESET = "performance_mode_reset_v45"
     private const val KEY_PERF_MODE_V46 = "performance_mode_default_v46"
-    private const val KEY_SPEC_DDTREE = "spec_ddtree_experiment"
     private const val KEY_STATIC_WINDOW = "static_window_phase_reuse_experiment"
 
     @Volatile
@@ -134,11 +133,9 @@ internal object AutopilotRuntime {
 
 
     /**
-     * v79 12GB performance mode. Keeps the original elastic expert-cache
-     * resize feature: the requested 8000 MB ceiling is still clamped by the
-     * native planner using live MemAvailable, so it never pins a static 8 GB
-     * allocation. Additional runtime.json tuning raises I/O lookahead/prefill
-     * prewarm threads. The old v41 duplicate-load marker is consumed.
+     * v79 12GB performance mode. No longer forces an 8000 MB ceiling; it keeps
+     * the elastic expert-cache policy and applies I/O, lookahead and prefill
+     * prewarm tuning. The old v41 duplicate-load marker is consumed.
      */
     fun applySafePerformanceBudget(context: Context, model: ModelInfo) {
         val profile = deviceProfile ?: runCatching { DeviceProfiler.capture(context) }.getOrNull()?.also {
@@ -153,7 +150,7 @@ internal object AutopilotRuntime {
         // through the model's own runtime.json. The expert cache itself stays
         // elastic: the native planner still caps the dynamic window by actual
         // available memory, so this mode does not force a static 8 GB allocation.
-        runCatching { AutopilotPerfControl.apply(context, model, performanceMode, isSpecDdtreeEnabled(context)) }
+        runCatching { AutopilotPerfControl.apply(context, model, performanceMode) }
         if (performanceMode) {
             // Reclaim idle UI/image caches and Java garbage before the native
             // planner reads MemAvailable. Nothing is disabled; systems reload
@@ -169,7 +166,9 @@ internal object AutopilotRuntime {
         if (maxBudget <= ModelPrefsStore.MIN_MEMORY_BUDGET_MB) return
         val requested = runCatching { ModelPrefsStore.getEffectiveMemoryBudgetMb(context, model) }.getOrDefault(0)
         val staticSelectedContext = runCatching { LlamaEngine.getContextSize(context) }.getOrDefault(0)
-        if (isStaticWindowExperimentEnabled(context) && staticSelectedContext in 1 until 65536) {
+        if (isStaticWindowExperimentEnabled(context) &&
+            staticSelectedContext in 1 until 65536
+        ) {
             // Lossless allocator experiment: use the same safe 3800 floor as the
             // native clamp but disable dynamic resize, which lets the native
             // phase_reuse path overlap prefill/decode banks. It does not reduce
@@ -207,31 +206,28 @@ internal object AutopilotRuntime {
                 )
             )
         }
-        // Keep the user's slider if it is already above 8000; only raise a lower
-        // value to the v79 12GB recommendation. The native elastic window still
-        // decides how much of this is physically resident.
-        val target = maxOf(8000, requested).coerceAtMost(maxBudget)
+        // Performance mode no longer forces a fixed 8000 MB memory budget.
+        // Keep the elastic expert cache and let native use the user's current
+        // budget / live MemAvailable. The useful part of this mode is the
+        // I/O, lookahead and prefill-warm tuning already applied above.
         val elastic = runCatching { ModelPrefsStore.isElasticResizeEnabled(context, model) }.getOrDefault(true)
-        if (requested == target && elastic) {
+        if (elastic) {
             ModelPrefsStore.consumeRuntimeReloadPending(context)
             return
         }
         val applied = runCatching {
-            // The original product feature: keep elastic expert-cache growth. Do
-            // not pin a static 8000 MB window like v41/v44 did.
             ModelPrefsStore.setElasticResizeEnabled(context, true)
-            ModelPrefsStore.setMemoryBudgetMb(context, target)
             ModelPrefsStore.consumeRuntimeReloadPending(context)
             true
         }.getOrDefault(false)
         AutopilotLog.record(
             AutopilotDecision(
-                rule = "PERF_MODE_ENFORCED",
-                summary = "requested=${requested}MB → budget=$target MB, elastic=true, " +
+                rule = "PERF_MODE_ELASTIC",
+                summary = "elastic=true (no fixed 8000 MB budget), " +
                     "io_threads=16, lookahead_horizon=4, prefill_warm_threads=8" +
                     if (applied) "" else "（部分写入失败）",
-                reason = "用户性能模式：保留原弹性专家缓存扩缩容，由 native 按 MemAvailable 动态回落；" +
-                    "额外启用 I/O 线程、lookahead 与 prefill 预热线程优化。不强制静态 8000MB，避免 v44 的加载失败。",
+                reason = "用户性能模式：不再强制 8000MB 预算，保留弹性专家缓存，由 native 按 MemAvailable 决定；" +
+                    "额外启用 I/O 线程、lookahead 与 prefill 预热线程优化。",
             )
         )
     }
@@ -295,17 +291,6 @@ internal object AutopilotRuntime {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
             .edit()
             .putBoolean(KEY_STATIC_WINDOW, enabled)
-            .apply()
-    }
-
-    fun isSpecDdtreeEnabled(context: Context): Boolean =
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-            .getBoolean(KEY_SPEC_DDTREE, false)
-
-    fun setSpecDdtreeEnabled(context: Context, enabled: Boolean) {
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-            .edit()
-            .putBoolean(KEY_SPEC_DDTREE, enabled)
             .apply()
     }
 

@@ -1155,18 +1155,14 @@
     <string name="language_picker_subtitle">App-Sprache wählen</string>
     <string name="settings_page_download">Modell-Downloads</string>
     <string name="settings_page_debug">Parameter &amp; Diagnose</string>
-    <string name="performance_mode_title">Leistungsmodus (8000 MB)</string>
-    <string name="performance_mode_summary">Behält den ursprünglichen elastischen Expert-Cache. 8000 MB plus I/O- und Prefill-Prewarm-Tuning; das native Fenster schrumpft weiterhin auf freien Speicher. Alle Funktionen bleiben.</string>
+    <string name="performance_mode_title">Leistungsmodus</string>
+    <string name="performance_mode_summary">Behält den elastischen Expert-Cache. Kein festes 8000-MB-Budget; nur I/O-, Prefetch- und Prefill-Prewarm-Tuning. Das native Fenster folgt weiterhin dem aktuell freien Speicher. Alle Funktionen bleiben.</string>
     <string name="performance_mode_enabled">Leistungsmodus aktiviert; wirkt beim nächsten Modellladen</string>
     <string name="performance_mode_disabled">Zurück im sicheren Modus; wirkt beim nächsten Modellladen</string>
     <string name="update_channel_unconfigured">Update-Dienst ist noch nicht konfiguriert</string>
     <string name="config_section_inference">Inferenz &amp; Speicher</string>
     <string name="config_section_duplex">Duplex-Sprache</string>
     <string name="config_section_image">Bilderzeugung</string>
-    <string name="spec_ddtree_title">Spekulativer Baum DDTree (experimentell, verlustfrei)</string>
-    <string name="spec_ddtree_summary">Standardmäßig aus. Wirkt beim nächsten Modellladen; ändert nur den spekulativen Prüfbaum, nicht die Modellpräzision. Bei DSpine mit Blockgröße >= 8 wird der tiefere Baum aktiviert (n_max=7, rows=8). Experimentell; kann die Stabilität beeinflussen.</string>
-    <string name="spec_ddtree_enabled">DDTree aktiviert; wirkt beim nächsten Modellladen</string>
-    <string name="spec_ddtree_disabled">DDTree deaktiviert; wirkt beim nächsten Modellladen</string>
     <string name="static_window_title">Statisches Fenster + phase_reuse (Experiment)</string>
     <string name="static_window_summary">Standardmäßig aus. Wirkt nur bei ausgewähltem Kontext unter 64K (z. B. 32K/16K): 3800-MB-Statikfenster plus natives phase_reuse; bei 128K wird der Schalter ignoriert und der elastische Cache genutzt. Aus stellt Elastizität wieder her. Wirkt beim nächsten Modellladen.</string>
     <string name="static_window_enabled">Statikfenster-Experiment aktiviert; wirkt beim nächsten Modellladen</string>

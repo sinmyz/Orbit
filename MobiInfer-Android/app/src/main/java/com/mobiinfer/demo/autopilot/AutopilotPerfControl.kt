@@ -1,46 +1,45 @@
 package com.mobiinfer.demo.autopilot
 
 import android.content.Context
-import com.mobiinfer.demo.GgufMetadataReader
 import com.mobiinfer.demo.ModelInfo
 import com.mobiinfer.demo.ModelStorage
 import org.json.JSONObject
 import java.io.File
 
 /**
- * Lossless runtime.json tuning used by performance mode and the optional
- * DDTree speculative experiment.
+ * Lossless runtime.json tuning used by performance mode.
  *
  * The expert-cache window stays elastic; these fields only affect I/O
- * scheduling, prefetch/prefill warmup, and (when explicitly enabled) the
- * lossless speculative verification tree. Every value is backed up and restored
- * when the corresponding feature is turned off.
+ * scheduling and prefetch/prefill warmup. Every value is backed up and restored
+ * when the corresponding feature is turned off. Legacy DDTree fields are
+ * cleaned up on load so the old speculative tree experiment cannot remain
+ * enabled after upgrading.
  */
 internal object AutopilotPerfControl {
     private const val PREFS = "autopilot"
     private const val PREFIX = "perf_runtime_backup_"
-    private const val DDTREE_KEY = "spec_ddtree"
-
     private val PERF_OVERRIDES = linkedMapOf(
-        "io_threads" to 16,
+        "io_threads" to 24,
         "lookahead_horizon" to 4,
-        "prefill_warm_threads" to 8,
+        "prefill_warm_threads" to 16,
+        "prefill_warm_rows" to 1024,
+        "prefill_warm_rank_first" to 1,
+        "prefill_prefetch" to 1,
+        "prefill_split" to 1,
     )
-    // Deeper DSpine tree when its GGUF block size supports 7 draft tokens.
-    // This is still lossless verification; the runtime config is explicitly
-    // reset to the original values when DDTree is disabled.
-    private val DDTREE_DEEP_OVERRIDES = linkedMapOf(
-        "draft_n_max" to 7,
-        "spec_ddtree_rows" to 8,
+    // Removed in v0.0.4. These are cleaned/restored, never written again.
+    private val LEGACY_DDTREE_KEYS = listOf(
+        "spec_ddtree",
+        "draft_n_max",
+        "spec_ddtree_rows",
     )
     private val ALL_KEYS: List<String> =
-        PERF_OVERRIDES.keys.toList() + DDTREE_KEY + DDTREE_DEEP_OVERRIDES.keys
+        PERF_OVERRIDES.keys.toList() + LEGACY_DDTREE_KEYS
 
     fun apply(
         context: Context,
         model: ModelInfo,
         performanceMode: Boolean,
-        ddtree: Boolean,
     ): Boolean {
         // Native MoE reads runtime.json from the directory of the main GGUF.
         val dir = File(ModelStorage.modelPath(context, model)).parentFile
@@ -48,10 +47,7 @@ internal object AutopilotPerfControl {
         val file = File(dir, "runtime.json")
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val backupKey = PREFIX + model.id
-        val active = performanceMode || ddtree
-        val deepDdtree = ddtree && supportsDeepDdtree(context, model)
-
-        if (!active) {
+        if (!performanceMode) {
             val raw = prefs.getString(backupKey, null) ?: return false
             val backup = runCatching { JSONObject(raw) }.getOrNull() ?: return false
             if (file.isFile) {
@@ -64,7 +60,7 @@ internal object AutopilotPerfControl {
             AutopilotLog.record(
                 AutopilotDecision(
                     rule = "PERF_RUNTIME_RESTORE",
-                    summary = "已移除性能模式/DDTree 写入的 runtime.json 覆盖",
+                    summary = "已移除性能模式写入的 runtime.json 覆盖",
                     reason = "相关开关关闭，恢复模型原始配置。",
                 )
             )
@@ -99,24 +95,20 @@ internal object AutopilotPerfControl {
         } ?: JSONObject()
         for (name in ALL_KEYS) {
             if (!backup.has(name)) {
-                backup.put(name, if (root.has(name)) root.get(name) else JSONObject.NULL)
+                val original = when {
+                    name in LEGACY_DDTREE_KEYS -> JSONObject.NULL
+                    root.has(name) -> root.get(name)
+                    else -> JSONObject.NULL
+                }
+                backup.put(name, original)
             }
         }
 
         var changed = false
         for (name in ALL_KEYS) {
-            val desiredPresent = when {
-                name == DDTREE_KEY -> ddtree
-                DDTREE_DEEP_OVERRIDES.containsKey(name) -> deepDdtree
-                performanceMode -> true
-                else -> false
-            }
+            val desiredPresent = performanceMode && PERF_OVERRIDES.containsKey(name)
             if (desiredPresent) {
-                val value: Any = when {
-                    name == DDTREE_KEY -> true
-                    DDTREE_DEEP_OVERRIDES.containsKey(name) -> DDTREE_DEEP_OVERRIDES.getValue(name)
-                    else -> PERF_OVERRIDES.getValue(name)
-                }
+                val value: Any = PERF_OVERRIDES.getValue(name)
                 if (!root.has(name) || root.opt(name) != value) {
                     root.put(name, value)
                     changed = true
@@ -151,32 +143,18 @@ internal object AutopilotPerfControl {
             AutopilotLog.record(
                 AutopilotDecision(
                     rule = "PERF_RUNTIME_APPLIED",
-                    summary = buildString {
-                        append("io_threads=16, lookahead_horizon=4, prefill_warm_threads=8")
-                        append(", spec_ddtree=").append(if (ddtree) "true" else "false")
-                        if (deepDdtree) append(", draft_n_max=7, spec_ddtree_rows=8")
-                    },
+                    summary = PERF_OVERRIDES.entries.joinToString(
+                        prefix = "",
+                        postfix = "",
+                        separator = ", ",
+                    ) { "${it.key}=${it.value}" },
                     reason = "写入 ${file.absolutePath}；保留弹性专家缓存，应用无损 I/O/预热调优。" +
-                        (if (ddtree) "DDTree 为显式实验开关，仅影响无损投机验证。" else "") +
                         "原值已备份，关闭后恢复。",
                 )
             )
         }
         prefs.edit().putString(backupKey, backup.toString()).apply()
         return changed
-    }
-
-    private fun supportsDeepDdtree(context: Context, model: ModelInfo): Boolean {
-        val draftName = model.draftFileName?.takeIf { it.isNotBlank() } ?: return false
-        val candidates = buildList {
-            runCatching { File(ModelStorage.modelDirFor(context, model), draftName) }
-                .getOrNull()?.let(::add)
-            runCatching { File(ModelStorage.modelPath(context, model)).parentFile }
-                .getOrNull()?.let { add(File(it, draftName)) }
-        }
-        val meta = candidates.firstOrNull { it.isFile }?.let { GgufMetadataReader.read(it) } ?: return false
-        if (meta.architecture != "dspine") return false
-        return (meta.dspineBlockSize ?: 8) >= 8
     }
 
     private fun restoreOriginal(root: JSONObject, name: String, backup: JSONObject) {

@@ -1219,18 +1219,14 @@
     <string name="language_picker_subtitle">选择应用显示语言</string>
     <string name="settings_page_download">模型下载</string>
     <string name="settings_page_debug">参数与诊断</string>
-    <string name="performance_mode_title">性能模式（8000MB）</string>
-    <string name="performance_mode_summary">保留原弹性专家缓存扩缩容；使用 8000MB 预算并应用 I/O、预取提前量和 prefill 预热优化；可用内存不足时由原生动态窗口回落。保留全部功能。</string>
+    <string name="performance_mode_title">性能模式</string>
+    <string name="performance_mode_summary">保留弹性专家缓存；不再强制 8000MB 预算，只应用 I/O、预取提前量和 prefill 预热优化；原生窗口仍按实时可用内存回调。保留全部功能。</string>
     <string name="performance_mode_enabled">性能模式已开启，下次加载模型生效</string>
     <string name="performance_mode_disabled">已切回安全模式，下次加载模型生效</string>
     <string name="update_channel_unconfigured">更新服务尚未配置</string>
     <string name="config_section_inference">推理与内存</string>
     <string name="config_section_duplex">双工语音</string>
     <string name="config_section_image">图像生成</string>
-    <string name="spec_ddtree_title">投机树 DDTree（实验，无损）</string>
-    <string name="spec_ddtree_summary">默认关闭。下次加载模型生效；只改变投机验证树，不改变模型精度。DSpine 且 block size ≥ 8 时启用更深树（n_max=7, rows=8）。实验路径，可能影响稳定性。</string>
-    <string name="spec_ddtree_enabled">DDTree 已开启，下次加载模型生效</string>
-    <string name="spec_ddtree_disabled">DDTree 已关闭，下次加载模型生效</string>
     <string name="static_window_title">静态窗口 + phase_reuse（实验）</string>
     <string name="static_window_summary">默认关闭。仅当选中的上下文低于 64K（如 32K/16K）时生效：使用 3800MB 静态窗口和 native phase_reuse；128K 下忽略此开关并使用弹性缓存。关闭后恢复弹性，下次加载模型生效。</string>
     <string name="static_window_enabled">静态窗口实验已开启，下次加载模型生效</string>

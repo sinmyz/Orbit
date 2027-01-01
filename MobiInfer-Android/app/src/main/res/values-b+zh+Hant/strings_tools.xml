@@ -86,4 +86,14 @@
     <string name="agent_tools_consent_message">工具：%1$s\n風險等級：%2$s\n原因：%3$s\n\n參數預覽：\n%4$s</string>
     <string name="agent_tools_consent_allow">僅允許本次</string>
     <string name="agent_tools_consent_deny">拒絕</string>
+    <string name="agent_tools_ask_user_title">允許模型向我提問（AskUser）</string>
+    <string name="agent_tools_ask_user_desc">預設關閉。模型在資訊不足時可暫停，向你提出一個問題（可選選項），收到回答後繼續目前回覆。</string>
+    <string name="agent_tools_ask_user_enabled">AskUser 已開啟</string>
+    <string name="agent_tools_ask_user_disabled">AskUser 已關閉</string>
+    <string name="ask_user_dialog_title">模型向你提問</string>
+    <string name="ask_user_answer_hint">輸入回答…</string>
+    <string name="ask_user_answer_required">請輸入回答。</string>
+    <string name="ask_user_confirm">確定</string>
+    <string name="agent_tools_system_title">系統工具（實驗）</string>
+    <string name="agent_tools_system_desc">預設關閉。啟用 calendar_reminder、clipboard_share、app_control、device_control 四個聚合工具；部分動作需要系統權限。</string>
 </resources>

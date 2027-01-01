@@ -1,7 +1,9 @@
 package com.mobiinfer.demo
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 
+import android.Manifest
 import android.content.SharedPreferences
+import android.content.pm.PackageManager
 import android.content.res.ColorStateList
 import android.text.method.PasswordTransformationMethod
 import android.view.Gravity
@@ -13,6 +15,8 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.app.ActivityCompat
+import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.isVisible
 import androidx.lifecycle.lifecycleScope
@@ -104,6 +108,29 @@ internal class AgentToolsSettingsController(
             }
         }
 
+        val askUserSwitch = activity.findViewById<MaterialSwitch>(R.id.switch_agent_ask_user)
+        askUserSwitch.setOnCheckedChangeListener { _, enabled ->
+            if (updatingSwitches) return@setOnCheckedChangeListener
+            AgentToolsPrefsStore.setAskUserEnabled(activity.applicationContext, enabled)
+            refresh()
+        }
+
+        val systemToolsSwitch = activity.findViewById<MaterialSwitch>(R.id.switch_agent_system_tools)
+        systemToolsSwitch.setOnCheckedChangeListener { _, enabled ->
+            if (updatingSwitches) return@setOnCheckedChangeListener
+            AgentToolsPrefsStore.setSystemToolsEnabled(activity.applicationContext, enabled)
+            if (enabled) {
+                val needed = listOf(Manifest.permission.READ_CALENDAR, Manifest.permission.CAMERA)
+                    .filter {
+                        ContextCompat.checkSelfPermission(activity, it) != PackageManager.PERMISSION_GRANTED
+                    }
+                if (needed.isNotEmpty()) {
+                    ActivityCompat.requestPermissions(activity, needed.toTypedArray(), 0x5379)
+                }
+            }
+            refresh()
+        }
+
         val webFetchSwitch = activity.findViewById<MaterialSwitch>(R.id.switch_agent_web_fetch)
         webFetchSwitch.setOnCheckedChangeListener { _, enabled ->
             if (updatingSwitches) return@setOnCheckedChangeListener
@@ -154,6 +181,10 @@ internal class AgentToolsSettingsController(
         renderHeaderSummary()
 
         updatingSwitches = true
+        activity.findViewById<MaterialSwitch>(R.id.switch_agent_ask_user).isChecked =
+            currentConfig.askUserEnabled
+        activity.findViewById<MaterialSwitch>(R.id.switch_agent_system_tools).isChecked =
+            currentConfig.systemToolsEnabled
         activity.findViewById<MaterialSwitch>(R.id.switch_agent_web_fetch).isChecked =
             currentConfig.webFetchEnabled
         activity.findViewById<MaterialSwitch>(R.id.switch_agent_web_search).isChecked =

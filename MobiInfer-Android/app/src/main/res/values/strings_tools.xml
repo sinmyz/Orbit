@@ -86,4 +86,14 @@
     <string name="agent_tools_consent_message">Tool: %1$s\nRisk: %2$s\nReason: %3$s\n\nArguments:\n%4$s</string>
     <string name="agent_tools_consent_allow">Allow Once</string>
     <string name="agent_tools_consent_deny">Deny</string>
+    <string name="agent_tools_ask_user_title">Allow the model to ask me (AskUser)</string>
+    <string name="agent_tools_ask_user_desc">Off by default. The model may pause when information is missing, ask you a question with optional choices, and continue after your answer.</string>
+    <string name="agent_tools_ask_user_enabled">AskUser enabled</string>
+    <string name="agent_tools_ask_user_disabled">AskUser disabled</string>
+    <string name="ask_user_dialog_title">Model asks you</string>
+    <string name="ask_user_answer_hint">Type your answer…</string>
+    <string name="ask_user_answer_required">Please enter an answer.</string>
+    <string name="ask_user_confirm">Confirm</string>
+    <string name="agent_tools_system_title">System tools (experimental)</string>
+    <string name="agent_tools_system_desc">Off by default. Enables the four aggregate tools calendar_reminder, clipboard_share, app_control and device_control. Some actions need system permissions.</string>
 </resources>

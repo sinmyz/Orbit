@@ -293,6 +293,7 @@ class ToolOrchestrator(
         const val FETCH_URL_TOOL_NAME: String = "fetch_url"
         const val WEB_SEARCH_TOOL_NAME: String = "web_search"
         const val LINUX_SHELL_TOOL_NAME: String = "linux_shell"
+        const val ASK_USER_TOOL_NAME: String = "ask_user"
         val BUILTIN_READ_ONLY_WEB_TOOLS: Set<String> = java.util.Collections.unmodifiableSet(
             linkedSetOf(WEB_SEARCH_TOOL_NAME, FETCH_URL_TOOL_NAME),
         )
@@ -681,6 +682,11 @@ class ToolOrchestrator(
         request: ToolCallRequest,
         state: ToolLoopState,
     ): String? {
+        if (request.toolName.equals(ASK_USER_TOOL_NAME, ignoreCase = true)) {
+            // Interactive clarification is safe: it does not touch local data,
+            // network resources, or files, and the UI itself asks the user.
+            return null
+        }
         if (request.risk == McpToolClassifier.ToolRisk.READ_ONLY &&
             isAutoAllowedBuiltInReadOnlyTool(request.toolName) &&
             !state.taintedByLocalData

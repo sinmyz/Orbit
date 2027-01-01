@@ -215,7 +215,6 @@ class ModelManagerActivity : AppCompatActivity() {
         setupImageParameters()
         imageApiController.setup()
         setupPerformanceMode()
-        setupSpecDdtree()
         setupStaticWindowExperiment()
         setupAdvancedAccordion()
         setupDuplexSettings()
@@ -1100,19 +1099,6 @@ class ModelManagerActivity : AppCompatActivity() {
         }
     }
 
-    private fun setupSpecDdtree() {
-        val switch = findViewById<MaterialSwitch>(R.id.switch_spec_ddtree)
-        switch.isChecked = AutopilotRuntime.isSpecDdtreeEnabled(this)
-        switch.setOnCheckedChangeListener { _, enabled ->
-            AutopilotRuntime.setSpecDdtreeEnabled(this, enabled)
-            Toast.makeText(
-                this,
-                if (enabled) R.string.spec_ddtree_enabled else R.string.spec_ddtree_disabled,
-                Toast.LENGTH_SHORT
-            ).show()
-        }
-    }
-
     private fun setupPerformanceMode() {
         val switch = findViewById<MaterialSwitch>(R.id.switch_performance_mode)
         switch.isChecked = AutopilotRuntime.isPerformanceModeEnabled(this)
@@ -1934,7 +1920,6 @@ class ModelManagerActivity : AppCompatActivity() {
         val showPerformance = debugPage && debugCategory == DebugCategory.PERFORMANCE
         val showDiagnostics = debugPage && debugCategory == DebugCategory.DIAGNOSTICS
         findViewById<View>(R.id.card_performance_mode).isVisible = showPerformance
-        findViewById<View>(R.id.card_spec_ddtree).isVisible = showPerformance
         findViewById<View>(R.id.card_static_window).isVisible = showPerformance
         findViewById<View>(R.id.tv_config_section_perfdiag).isVisible = showPerformance
         findViewById<View>(R.id.tv_config_section_diagnostics).isVisible = showDiagnostics

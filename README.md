@@ -10,6 +10,20 @@ Orbit is a non-commercial fork of **MobiInfer-Android**. It runs large multimoda
 
 ---
 
+## Optimization scope and latest progress (0.1.1)
+
+Orbit makes changes **only at the Android application layer**. It does not modify, rebuild, or vendor a patched inference engine, and it does not alter model weights, quantization, KV-cache precision, context length, or decoding algorithms. Performance-mode tuning is written by the app as `runtime.json` overrides; inference remains on the pinned upstream engine.
+
+Latest 0.1.1 progress:
+
+- AskUser bottom sheet with selectable options, a custom answer field, and a Confirm button.
+- Four opt-in aggregate system tools: `calendar_reminder`, `clipboard_share`, `app_control`, and `device_control`.
+- Agent-tool prompt/schema compaction; optional tools stay off by default.
+- Restored app-level performance-mode prefill overrides.
+- Native engine: unchanged. Prebuilt JNI: official upstream v0.5.16.1.
+
+---
+
 ## Current capabilities
 
 | Capability | Status |

@@ -86,4 +86,14 @@
     <string name="agent_tools_consent_message">Tool: %1$s\nRisiko: %2$s\nGrund: %3$s\n\nArgumente:\n%4$s</string>
     <string name="agent_tools_consent_allow">Einmal erlauben</string>
     <string name="agent_tools_consent_deny">Ablehnen</string>
+    <string name="agent_tools_ask_user_title">Modell darf mich fragen (AskUser)</string>
+    <string name="agent_tools_ask_user_desc">Standardmäßig aus. Das Modell kann bei fehlenden Informationen pausieren, eine Frage mit optionalen Antworten stellen und danach fortfahren.</string>
+    <string name="agent_tools_ask_user_enabled">AskUser aktiviert</string>
+    <string name="agent_tools_ask_user_disabled">AskUser deaktiviert</string>
+    <string name="ask_user_dialog_title">Das Modell fragt dich</string>
+    <string name="ask_user_answer_hint">Antwort eingeben…</string>
+    <string name="ask_user_answer_required">Bitte eine Antwort eingeben.</string>
+    <string name="ask_user_confirm">Übernehmen</string>
+    <string name="agent_tools_system_title">Systemwerkzeuge (experimentell)</string>
+    <string name="agent_tools_system_desc">Standardmäßig aus. Aktiviert die vier aggregierten Werkzeuge calendar_reminder, clipboard_share, app_control und device_control. Einige Aktionen benötigen Systemberechtigungen.</string>
 </resources>

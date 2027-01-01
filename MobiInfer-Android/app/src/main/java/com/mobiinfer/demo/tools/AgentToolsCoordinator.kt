@@ -1,15 +1,25 @@
 package com.mobiinfer.demo.tools
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 
+import android.app.Dialog
 import android.content.Context
 import android.content.SharedPreferences
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
+import android.view.ViewGroup
 import android.util.Log
+import android.view.Gravity
+import android.widget.LinearLayout
+import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.widget.doAfterTextChanged
 import androidx.lifecycle.Lifecycle
+import com.google.android.material.bottomsheet.BottomSheetDialog
+import com.google.android.material.button.MaterialButton
+import com.google.android.material.textfield.TextInputEditText
+import com.google.android.material.textfield.TextInputLayout
 import com.mobiinfer.demo.ImageLocalApiController
 import com.mobiinfer.demo.LlamaEngine
 import com.mobiinfer.demo.LocalServerChatClient
@@ -101,6 +111,8 @@ class AgentToolsEngine(
     private val shellErrorLabel: (Int?) -> String = { code -> code?.let { "Exit code $it" } ?: "Timed out" },
     private val peerAgentToolProvider: () -> AskPeerAgentTool? = { null },
     private val trustedPeersProvider: () -> List<Pair<String, String>> = { emptyList() },
+    private val askUserHandlerProvider: () -> ToolHandler? = { null },
+    private val systemToolHandlerProvider: () -> List<ToolHandler> = { emptyList() },
 ) {
 
     data class FollowUpTurnRequest(
@@ -184,6 +196,8 @@ class AgentToolsEngine(
             linuxShellEnabled = linuxShellProvider() != null,
             peerAgentEnabled = peerAgentToolProvider() != null,
             contextLength = contextLength,
+            askUserEnabled = cfg.askUserEnabled,
+            systemToolsEnabled = cfg.systemToolsEnabled,
         )
     }
 
@@ -207,6 +221,8 @@ class AgentToolsEngine(
             linuxShellEnabled = LinuxShellTool.NAME in schemas.toolNames,
             peerAgentEnabled = peerActive,
             trustedPeers = if (peerActive) trustedPeersProvider() else emptyList(),
+            askUserEnabled = AskUserTool.NAME in schemas.toolNames,
+            systemToolsEnabled = SystemTools.CALENDAR in schemas.toolNames,
         )
     }
 
@@ -253,6 +269,8 @@ class AgentToolsEngine(
         consentPrompter: ToolConsentPrompter? = null,
         linuxShell: LinuxShellTool? = linuxShellProvider(),
         peerAgentTool: AskPeerAgentTool? = peerAgentToolProvider(),
+        askUserHandler: ToolHandler? = askUserHandlerProvider(),
+        systemTools: List<ToolHandler> = systemToolHandlerProvider(),
     ): ToolOrchestrator {
         val handlers = LinkedHashMap<String, ToolHandler>()
         if (config.webFetchEnabled) {
@@ -279,6 +297,18 @@ class AgentToolsEngine(
         }
         if (linuxShell != null) handlers[LinuxShellTool.NAME] = linuxShell
         if (peerAgentTool != null) handlers[AskPeerAgentTool.TOOL_NAME] = peerAgentTool
+        if (config.askUserEnabled && askUserHandler != null) {
+            handlers[AskUserTool.NAME] = askUserHandler
+        }
+        if (config.systemToolsEnabled) {
+            val names = listOf(
+                SystemTools.CALENDAR,
+                SystemTools.CLIPBOARD,
+                SystemTools.APP_CONTROL,
+                SystemTools.DEVICE,
+            )
+            systemTools.zip(names).forEach { (handler, name) -> handlers[name] = handler }
+        }
         return ToolOrchestrator(
             handlers = handlers,
             consentPrompter = consentPrompter?.let { linuxShell?.consent(it) ?: it },
@@ -346,7 +376,14 @@ class AgentToolsEngine(
 
         val pastedUrls = AgentToolsProtocol.extractUserPastedUrls(rawUserMessage)
         val pastedHosts = ToolOrchestrator.extractHostsFromUrls(pastedUrls)
-        val orchestrator = buildOrchestrator(cfg, consentPrompter, linuxShell, peerAgentTool)
+        val orchestrator = buildOrchestrator(
+            config = cfg,
+            consentPrompter = consentPrompter,
+            linuxShell = linuxShell,
+            peerAgentTool = peerAgentTool,
+            askUserHandler = askUserHandlerProvider(),
+            systemTools = systemToolHandlerProvider(),
+        )
         val turnState = orchestrator.newTurnState(allowedUserPastedHosts = pastedHosts)
 
         val traces = ArrayList<AgentToolsProtocol.AgentToolTraceEntry>()
@@ -470,6 +507,28 @@ class AgentToolsEngine(
                 risk = McpToolClassifier.ToolRisk.READ_ONLY,
             )
         }
+        if (normalizedName.equals(AskUserTool.NAME, ignoreCase = true)) {
+            return ToolCallRequest(
+                callId = parsed.callId,
+                toolName = AskUserTool.NAME,
+                argumentsJson = parsed.argumentsJson,
+                risk = McpToolClassifier.ToolRisk.READ_ONLY,
+            )
+        }
+        if (normalizedName in setOf(
+                SystemTools.CALENDAR,
+                SystemTools.CLIPBOARD,
+                SystemTools.APP_CONTROL,
+                SystemTools.DEVICE,
+            )
+        ) {
+            return ToolCallRequest(
+                callId = parsed.callId,
+                toolName = normalizedName,
+                argumentsJson = parsed.argumentsJson,
+                risk = McpToolClassifier.ToolRisk.MUTATING_OR_SENSITIVE,
+            )
+        }
         if (normalizedName == LinuxShellTool.NAME) {
             return ToolCallRequest(
                 callId = parsed.callId,
@@ -520,6 +579,7 @@ internal class AgentToolsCoordinator(
 ) {
     private var lastMcpBudgetNotice: McpBudgetNotice? = null
     private var activeConsentDialog: AlertDialog? = null
+    private var activeAskUserDialog: BottomSheetDialog? = null
     private val blockedLocalPortsCallback: () -> Set<Int> = ::resolveBlockedLocalPorts
 
     private val appContext: Context = activity.applicationContext
@@ -533,6 +593,12 @@ internal class AgentToolsCoordinator(
         ),
         blockedLocalPortsProvider = blockedLocalPortsCallback,
         linuxShellProvider = { LinuxShellTool.active(appContext) },
+        askUserHandlerProvider = {
+            AskUserTool { question, options, allowFreeText ->
+                requestAskUserDialog(question, options, allowFreeText)
+            }
+        },
+        systemToolHandlerProvider = { SystemTools.handlers(activity) },
         shellErrorLabel = { code ->
             if (code == null) activity.getString(R.string.linux_shell_agent_timeout)
             else activity.getString(R.string.linux_shell_exit, code)
@@ -654,6 +720,8 @@ internal class AgentToolsCoordinator(
     fun dismissDialogs() {
         dismissDialogSafely(activeConsentDialog)
         activeConsentDialog = null
+        dismissDialogSafely(activeAskUserDialog)
+        activeAskUserDialog = null
     }
 
     fun onDestroy() {
@@ -661,7 +729,7 @@ internal class AgentToolsCoordinator(
         AgentToolsRuntime.unregisterBlockedLocalPortsProvider(blockedLocalPortsCallback)
     }
 
-    private fun dismissDialogSafely(dialog: AlertDialog?) {
+    private fun dismissDialogSafely(dialog: Dialog?) {
         if (dialog == null) return
         try {
             if (dialog.isShowing) {
@@ -680,6 +748,101 @@ internal class AgentToolsCoordinator(
             ports.add(imgInfo.port)
         }
         return ports
+    }
+
+    private suspend fun requestAskUserDialog(
+        question: String,
+        options: List<String>,
+        allowFreeText: Boolean,
+    ): String? = withContext(Dispatchers.Main) {
+        if (activity.isFinishing || activity.isDestroyed) return@withContext null
+
+        suspendCancellableCoroutine { cont ->
+            var answered = false
+            fun finish(answer: String?) {
+                if (!answered) {
+                    answered = true
+                    if (cont.isActive) cont.resume(answer)
+                }
+            }
+
+            try {
+                dismissDialogSafely(activeAskUserDialog)
+                val sheet = BottomSheetDialog(activity)
+                sheet.setContentView(R.layout.sheet_ask_user)
+                sheet.findViewById<TextView>(R.id.tv_ask_user_question)!!.text = question
+
+                val inputLayout = sheet.findViewById<TextInputLayout>(R.id.til_ask_user_custom)!!
+                val input = sheet.findViewById<TextInputEditText>(R.id.et_ask_user_custom)!!
+                val optionButtons = ArrayList<MaterialButton>()
+                var selectedOption: String? = null
+
+                val optionsContainer = sheet.findViewById<LinearLayout>(R.id.layout_ask_user_options)!!
+                if (options.isEmpty()) {
+                    optionsContainer.visibility = ViewGroup.GONE
+                } else {
+                    optionsContainer.visibility = ViewGroup.VISIBLE
+                    for (option in options) {
+                        val button = MaterialButton(
+                            activity,
+                            null,
+                            com.google.android.material.R.attr.materialButtonOutlinedStyle,
+                        ).apply {
+                            text = option
+                            isAllCaps = false
+                            isCheckable = true
+                            isChecked = false
+                            gravity = Gravity.START or Gravity.CENTER_VERTICAL
+                            layoutParams = LinearLayout.LayoutParams(
+                                ViewGroup.LayoutParams.MATCH_PARENT,
+                                ViewGroup.LayoutParams.WRAP_CONTENT,
+                            ).apply { topMargin = 6 }
+                            setOnClickListener {
+                                selectedOption = option
+                                optionButtons.forEach { it.isChecked = it === this }
+                                input.text?.clear()
+                                inputLayout.error = null
+                            }
+                        }
+                        optionButtons.add(button)
+                        optionsContainer.addView(button)
+                    }
+                }
+
+                input.doAfterTextChanged { text ->
+                    if (!text.isNullOrEmpty()) {
+                        selectedOption = null
+                        optionButtons.forEach { it.isChecked = false }
+                    }
+                    inputLayout.error = null
+                }
+
+                sheet.findViewById<MaterialButton>(R.id.btn_ask_user_cancel)!!.setOnClickListener {
+                    finish(null)
+                    sheet.dismiss()
+                }
+                sheet.findViewById<MaterialButton>(R.id.btn_ask_user_confirm)!!.setOnClickListener {
+                    val custom = input.text?.toString()?.trim().orEmpty()
+                    val answer = custom.ifEmpty { selectedOption.orEmpty() }
+                    if (answer.isEmpty()) {
+                        inputLayout.error = activity.getString(R.string.ask_user_answer_required)
+                    } else {
+                        inputLayout.error = null
+                        finish(answer)
+                        sheet.dismiss()
+                    }
+                }
+                sheet.setOnDismissListener { d ->
+                    if (activeAskUserDialog === d) activeAskUserDialog = null
+                    finish(null)
+                }
+                sheet.setOnCancelListener { finish(null) }
+                activeAskUserDialog = sheet
+                sheet.show()
+            } catch (_: RuntimeException) {
+                finish(null)
+            }
+        }
     }
 
     private suspend fun requestUserConsentDialog(
