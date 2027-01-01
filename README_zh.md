@@ -55,7 +55,7 @@ files/models/minicpm-v-4_7/
 
 ## 安装与运行
 
-预编译 APK 发布在父仓库的 [Releases](https://github.com/IPADS-SAI/Mobiinfer-Android/releases)。安装后，在 App 内 **模型管理** 下载模型，即可开始对话。
+预编译 APK 发布在父仓库的 [Releases](https://github.com/sinmyz/Orbit/releases)。安装后，在 App 内 **模型管理** 下载模型，即可开始对话。
 
 完整步骤（含手动侧载、命令行运行、性能数据、故障排查）见 **[../DEPLOY.md](../DEPLOY.md)**。
 
@@ -119,7 +119,7 @@ export HEXAGON_TOOLS_ROOT=$HEXAGON_SDK_ROOT/tools/HEXAGON_Tools/21.0.04
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
 
-聊天 / MoE 推理引擎位于父仓库根目录，通过相对路径（`-DLLAMA_SRC`）直接引用。只有图像引擎（`third_party/stable-diffusion.cpp` 及其内层 `ggml`）使用 git 子模块；构建时 `tools/imagegen/prepare-sdcpp` 会将 `patches/sdcpp/` 重放到 `app/build/imagegen-source/` 下的独立副本，不改动子模块工作树。仅调试聊天 / MoE 时可传 `-PskipImageGen=1` 跳过图像引擎编译。
+聊天 / MoE 推理引擎由 `engine` 子模块提供（上游 v0.5.16.1），通过相对路径（`-DLLAMA_SRC`）直接引用；Orbit 的目录布局和预编译 JNI 构建见 `BUILDING_ORBIT.md`。只有图像引擎（`third_party/stable-diffusion.cpp` 及其内层 `ggml`）使用 git 子模块；构建时 `tools/imagegen/prepare-sdcpp` 会将 `patches/sdcpp/` 重放到 `app/build/imagegen-source/` 下的独立副本，不改动子模块工作树。仅调试聊天 / MoE 时可传 `-PskipImageGen=1` 跳过图像引擎编译。
 
 - Application ID / 包名：**`com.mobiinfer.demo`**
 - 原生库：`libmobiinfer.so`（聊天/MoE 宿主驱动 + `libggml-htp-v*.so` DSP skel；可用 `-PhtpSkels=v79` 选择版本）及 `libimagegen.so` + `libstable-diffusion.so`（`libggml-htp-img-v73/v75/v79/v81/v85.so` DSP skel）

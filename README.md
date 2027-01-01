@@ -58,7 +58,7 @@ Keep the main model and `experts-htp-tiled/` from the same bundle — a mismatch
 
 ## Install & run
 
-Pre-built APKs are published in the [Releases](https://github.com/IPADS-SAI/Mobiinfer-Android/releases) of the parent repository. Install, then download the model from the in-app **Model Manager** and start chatting.
+Pre-built APKs are published in the [Releases](https://github.com/sinmyz/Orbit/releases) of this repository. Install, then download the model from the in-app **Model Manager** and start chatting.
 
 Full step-by-step (including manual sideloading, CLI usage, performance figures, and troubleshooting) is in **[../DEPLOY.md](../DEPLOY.md)**.
 
@@ -138,7 +138,7 @@ export HEXAGON_TOOLS_ROOT=$HEXAGON_SDK_ROOT/tools/HEXAGON_Tools/21.0.04
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
 
-The chat/MoE inference engine lives at the top of the enclosing repository and is reached directly by relative path (`-DLLAMA_SRC`). Only the image engine (`third_party/stable-diffusion.cpp` and its nested `ggml`) uses git submodules; Android builds replay `patches/sdcpp/` into an isolated copy under `app/build/imagegen-source/` via `tools/imagegen/prepare-sdcpp` without modifying the submodule checkout. Pass `-PskipImageGen=1` to skip compiling imagegen during chat/MoE-only Debug builds.
+The chat/MoE inference engine is provided by the `engine` submodule (upstream v0.5.16.1) and is reached directly by relative path (`-DLLAMA_SRC`). See `BUILDING_ORBIT.md` for the Orbit layout and prebuilt-JNI build. Only the image engine (`third_party/stable-diffusion.cpp` and its nested `ggml`) uses git submodules; Android builds replay `patches/sdcpp/` into an isolated copy under `app/build/imagegen-source/` via `tools/imagegen/prepare-sdcpp` without modifying the submodule checkout. Pass `-PskipImageGen=1` to skip compiling imagegen during chat/MoE-only Debug builds.
 
 - Application ID / package: **`com.mobiinfer.demo`**
 - Native libraries: `libmobiinfer.so` (chat/MoE host driver + `libggml-htp-v*.so` DSP skeletons; use `-PhtpSkels=v79` to select versions) and `libimagegen.so` + `libstable-diffusion.so` (`libggml-htp-img-v73/v75/v79/v81/v85.so` DSP skeletons)

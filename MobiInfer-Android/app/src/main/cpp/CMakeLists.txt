@@ -37,11 +37,10 @@ if(DEFINED ANDROID_ABI)
     endif()
 endif()
 
-# The inference engine lives at the top of the enclosing repository (MobiInfer-Android),
-# six levels above this file. No git submodule or symlink is involved.
-# Allow override via -DLLAMA_SRC=... if you keep the engine elsewhere.
+# The engine is the upstream engine submodule at <repo>/engine. It can also be
+# overridden with -DLLAMA_SRC=... for a source build.
 if(NOT DEFINED LLAMA_SRC)
-    set(LLAMA_SRC ${CMAKE_CURRENT_LIST_DIR}/../../../../../../)
+    set(LLAMA_SRC ${CMAKE_CURRENT_LIST_DIR}/../../../../../engine)
 endif()
 get_filename_component(LLAMA_SRC ${LLAMA_SRC} ABSOLUTE)
 if(NOT EXISTS ${LLAMA_SRC}/CMakeLists.txt)

@@ -25,3 +25,12 @@ This repository is a modified fork of **MobiInfer-Android**.
   removed.
 - Model downloads: still use the original HuggingFace/ModelScope provider URLs.
 - All configuration/features remain, under the upstream license terms.
+
+## Completed public-source additions
+
+- `THIRD_PARTY_NOTICES.md` and the referenced `licenses/` texts are included.
+- The official v0.5.16.1 native libraries are provided as the GitHub Release
+  asset `prebuilt-jni-v0.5.16.1.zip` (not in the git tree due to size); see
+  `BUILDING_ORBIT.md`.
+- The upstream inference engine is a pinned git submodule at `engine`
+  (`IPADS-SAI/Mobiinfer-Android` v0.5.16.1).

@@ -1,0 +1,4 @@
+[submodule "engine"]
+	path = engine
+	url = https://github.com/IPADS-SAI/Mobiinfer-Android.git
+	branch = main
