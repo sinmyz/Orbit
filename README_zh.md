@@ -1,8 +1,10 @@
-# MobiInfer · Android App
+# Orbit · Android App
 
 [English](README.md) | **中文**
 
-**MobiInfer-Android** 自带的端侧 **Android** App。可**完全本地**在高通 **Hexagon NPU（HTP）** 上运行大型多模态模型——无服务器，数据不出设备。
+Orbit 是基于 **MobiInfer-Android** 的非商业修改版。可**完全本地**在高通 **Hexagon NPU（HTP）** 上运行大型多模态模型——无服务器，数据不出设备。
+
+> **Fork 说明：** 上游 App 与推理引擎由 IPADS-SAI 开发（Copyright 2026 Erhu Feng）。许可证与归属见 [`LICENSE`](LICENSE)、[`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) 和 [`PUBLIC_RELEASE.md`](PUBLIC_RELEASE.md)。上游项目：[IPADS-SAI/Mobiinfer-Android](https://github.com/IPADS-SAI/Mobiinfer-Android)。
 
 > 部署与安装见仓库根目录的 **[部署指南 / DEPLOY.md](../DEPLOY.md)**；引擎能力与架构见 **[README](../README.md)**。
 
@@ -89,7 +91,7 @@ files/models/minicpm-v-4_7/
 
 ## 端侧智能体互信与带宽感知协同
 
-MobiInfer 内置默认**关闭**的端侧智能体密码学身份、互信配对与带宽准入层（`com.mobiinfer.demo.trust`），支持多台 Android 设备在可信 Wi-Fi 局域网、USB 共享网络、以太网或 Tailscale 组网下，于带宽充足且本机算力空闲时进行点对点本地 Agent 协同：
+Orbit 内置上游默认**关闭**的端侧智能体密码学身份、互信配对与带宽准入层（`com.mobiinfer.demo.trust`），支持多台 Android 设备在可信 Wi-Fi 局域网、USB 共享网络、以太网或 Tailscale 组网下，于带宽充足且本机算力空闲时进行点对点本地 Agent 协同：
 
 - **自认证身份与 Keystore 保护**：生成独立的 P-256 ECDSA 签名密钥对与 ECDH 加密密钥对，共同绑定为 `did:mobi:<40位十六进制>` 标识及对称 30 位安全校验码（Safety Number）；私钥与信任账本通过 Android Keystore AES-256-GCM 加密保存在 `noBackupFilesDir`，损坏时严格失败关闭，绝不静默重置身份。
 - **签名配对、公钥钉扎与最小权限作用域**：通过带有效期的签名邀请（`SignedPairingInvite`）完成显式配对，按作用域（`ping_status`、`chat_query`、`task_delegate`、`profile_exchange`）最小化授权，强制钉扎对端公钥、支持签名校验的 DHCP 动态地址刷新（`SignedEndpointAnnouncement`）与即时吊销。
@@ -112,7 +114,7 @@ git submodule update --init --checkout -- third_party/stable-diffusion.cpp
 git -C third_party/stable-diffusion.cpp submodule sync -- ggml
 git -C third_party/stable-diffusion.cpp submodule update --init --checkout -- ggml
 
-# 在 Android-App/MobiInfer-Android 下
+# 在 MobiInfer-Android 下
 export HEXAGON_SDK_ROOT=/path/to/hexagon-sdk/6.7.0.0
 export HEXAGON_TOOLS_ROOT=$HEXAGON_SDK_ROOT/tools/HEXAGON_Tools/21.0.04
 ./gradlew :app:assembleDebug
@@ -121,7 +123,7 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 
 聊天 / MoE 推理引擎由 `engine` 子模块提供（上游 v0.5.16.1），通过相对路径（`-DLLAMA_SRC`）直接引用；Orbit 的目录布局和预编译 JNI 构建见 `BUILDING_ORBIT.md`。只有图像引擎（`third_party/stable-diffusion.cpp` 及其内层 `ggml`）使用 git 子模块；构建时 `tools/imagegen/prepare-sdcpp` 会将 `patches/sdcpp/` 重放到 `app/build/imagegen-source/` 下的独立副本，不改动子模块工作树。仅调试聊天 / MoE 时可传 `-PskipImageGen=1` 跳过图像引擎编译。
 
-- Application ID / 包名：**`com.mobiinfer.demo`**
+- Application ID / 包名：**`com.mobiinfer.autopilot`**
 - 原生库：`libmobiinfer.so`（聊天/MoE 宿主驱动 + `libggml-htp-v*.so` DSP skel；可用 `-PhtpSkels=v79` 选择版本）及 `libimagegen.so` + `libstable-diffusion.so`（`libggml-htp-img-v73/v75/v79/v81/v85.so` DSP skel）
 
 ## 仓库结构

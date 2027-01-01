@@ -1,8 +1,10 @@
-# MobiInfer · Android App
+# Orbit · Android App
 
 **English** | [中文](README_zh.md)
 
-The on-device **Android** app shipped with **MobiInfer-Android**. It runs large multimodal models **fully locally on a Qualcomm Hexagon NPU (HTP)** — no server, no data leaves the device.
+Orbit is a non-commercial fork of **MobiInfer-Android**. It runs large multimodal models **fully locally on a Qualcomm Hexagon NPU (HTP)** — no server, no data leaves the device.
+
+> **Fork notice:** The upstream app and inference engine are by IPADS-SAI (Copyright 2026 Erhu Feng). See [`LICENSE`](LICENSE), [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md), and [`PUBLIC_RELEASE.md`](PUBLIC_RELEASE.md). The upstream project is [IPADS-SAI/Mobiinfer-Android](https://github.com/IPADS-SAI/Mobiinfer-Android).
 
 > See **[DEPLOY.md](../DEPLOY.md)** at the repository root for deployment and installation, and **[README](../README.md)** for the engine's capabilities and architecture.
 
@@ -108,7 +110,7 @@ Tap the tool label above a reply to see each call, its status and duration. If a
 
 ## Peer Agent Trust & Bandwidth-Gated Collaboration
 
-MobiInfer includes an opt-in cryptographic trust, identity, and bandwidth-admission layer (`com.mobiinfer.demo.trust`, default **off**) so locally running Android agents can collaborate across paired devices on trusted Wi-Fi LANs, USB tethering, Ethernet, or Tailscale meshes when link quality and local hardware headroom permit:
+Orbit includes the upstream opt-in cryptographic trust, identity, and bandwidth-admission layer (`com.mobiinfer.demo.trust`, default **off**) so locally running Android agents can collaborate across paired devices on trusted Wi-Fi LANs, USB tethering, Ethernet, or Tailscale meshes when link quality and local hardware headroom permit:
 
 - **Self-certifying identity & Keystore protection**: Mints distinct P-256 ECDSA signing and ECDH encryption keypairs bound to a `did:mobi:<40-hex>` identifier and a symmetric 30-digit Safety Number, encrypted at rest in `noBackupFilesDir` via Android Keystore AES-256-GCM (failing closed on corruption rather than silently replacing keys).
 - **Signed pairing, key pinning & least-privilege scopes**: Peers pair via signed, TTL-bounded `SignedPairingInvite` payloads with explicit capability scopes (`ping_status`, `chat_query`, `task_delegate`, `profile_exchange`), strict public-key pinning, signed DHCP endpoint refresh (`SignedEndpointAnnouncement`), and immediate revocation.
@@ -131,7 +133,7 @@ git submodule update --init --checkout -- third_party/stable-diffusion.cpp
 git -C third_party/stable-diffusion.cpp submodule sync -- ggml
 git -C third_party/stable-diffusion.cpp submodule update --init --checkout -- ggml
 
-# from Android-App/MobiInfer-Android
+# from MobiInfer-Android
 export HEXAGON_SDK_ROOT=/path/to/hexagon-sdk/6.7.0.0
 export HEXAGON_TOOLS_ROOT=$HEXAGON_SDK_ROOT/tools/HEXAGON_Tools/21.0.04
 ./gradlew :app:assembleDebug
@@ -140,7 +142,7 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 
 The chat/MoE inference engine is provided by the `engine` submodule (upstream v0.5.16.1) and is reached directly by relative path (`-DLLAMA_SRC`). See `BUILDING_ORBIT.md` for the Orbit layout and prebuilt-JNI build. Only the image engine (`third_party/stable-diffusion.cpp` and its nested `ggml`) uses git submodules; Android builds replay `patches/sdcpp/` into an isolated copy under `app/build/imagegen-source/` via `tools/imagegen/prepare-sdcpp` without modifying the submodule checkout. Pass `-PskipImageGen=1` to skip compiling imagegen during chat/MoE-only Debug builds.
 
-- Application ID / package: **`com.mobiinfer.demo`**
+- Application ID / package: **`com.mobiinfer.autopilot`**
 - Native libraries: `libmobiinfer.so` (chat/MoE host driver + `libggml-htp-v*.so` DSP skeletons; use `-PhtpSkels=v79` to select versions) and `libimagegen.so` + `libstable-diffusion.so` (`libggml-htp-img-v73/v75/v79/v81/v85.so` DSP skeletons)
 
 ## Repository layout
