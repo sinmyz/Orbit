@@ -106,6 +106,10 @@ object UpdateChecker {
         data class Cancelled(val cause: CancellationException) : AttemptOutcome
     }
 
+    /** Normalizes a display version name so callers can add one leading `v`. */
+    internal fun normalisedVersionName(name: String): String =
+        name.trim().let { if (it.startsWith("v", ignoreCase = true)) it.substring(1) else it }
+
     /** versionCode of the installed package; 0 if the lookup fails. */
     fun installedVersionCode(context: Context): Long = runCatching {
         val info = context.packageManager.getPackageInfo(context.packageName, 0)

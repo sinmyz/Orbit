@@ -81,13 +81,14 @@ class RolePresetStoreTest {
     }
 
     @Test
-    fun builtInLineupHasFiveCuratedPersonas() {
+    fun builtInLineupHasSixCuratedPersonas() {
         val expectedIds = listOf(
             RolePresetStore.PRESET_WHALE_GIRL_ID,
             RolePresetStore.PRESET_CATGIRL_COMPANION_ID,
             RolePresetStore.PRESET_SHARP_FRIEND_ID,
             RolePresetStore.PRESET_WARM_LISTENER_ID,
             RolePresetStore.PRESET_WRITING_EDITOR_ID,
+            RolePresetStore.PRESET_DIRECT_WORK_ID,
         )
 
         val presets = RolePresetStore.builtInPresets()

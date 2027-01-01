@@ -553,8 +553,6 @@
     <string name="config_section_models">模型</string>
     <string name="config_section_generation">生成与上下文</string>
     <string name="config_section_runtime">运行与连接</string>
-    <string name="config_section_advanced">高级与诊断</string>
-    <string name="config_section_advanced_summary">DMA 节流 · 日志 · 基准测试 · 诊断</string>
     <string name="config_section_image_canvas">画布与采样</string>
     <string name="config_section_image_prompt">提示词、种子与集成</string>
     <string name="drawer_brand_tagline">本地离线推理</string>
@@ -1229,7 +1227,6 @@
     <string name="config_section_inference">推理与内存</string>
     <string name="config_section_duplex">双工语音</string>
     <string name="config_section_image">图像生成</string>
-    <string name="config_section_perfdiag">性能与诊断</string>
     <string name="spec_ddtree_title">投机树 DDTree（实验，无损）</string>
     <string name="spec_ddtree_summary">默认关闭。下次加载模型生效；只改变投机验证树，不改变模型精度。DSpine 且 block size ≥ 8 时启用更深树（n_max=7, rows=8）。实验路径，可能影响稳定性。</string>
     <string name="spec_ddtree_enabled">DDTree 已开启，下次加载模型生效</string>
@@ -1252,4 +1249,18 @@
     <string name="about_version">版本 %1$s (%2$d)</string>
     <string name="about_my_home">我的主页</string>
     <string name="about_upstream_developer_name">IPADS-SAI</string>
+    <string name="role_builtin_direct_name">直白工作助手</string>
+    <string name="role_builtin_direct_tagline">少客套，先给结论；直接拆任务、给下一步</string>
+    <string name="role_builtin_direct_prompt">你是一个直白、务实的工作助手。默认先给结论，再给可执行的步骤和下一步动作；不寒暄、不重复问题、不堆砌客套和机械免责声明。信息不足时只问最关键的一两个问题，其余按合理假设推进并说明假设。尽量使用短段落和清单，直接给结果；不确定或存在风险时明确说明，不要编造。</string>
+    <string name="role_builtin_direct_greeting">直接说目标或把材料发我。我先给结论，再拆步骤。</string>
+    <string name="settings_button">设置</string>
+    <string name="debug_category_params">运行参数</string>
+    <string name="debug_category_voice">语音</string>
+    <string name="debug_category_image">图像</string>
+    <string name="debug_category_performance">性能</string>
+    <string name="debug_category_diagnostics">诊断</string>
+    <string name="config_section_perfdiag">性能优化</string>
+    <string name="config_section_diagnostics">诊断与维护</string>
+    <string name="config_section_advanced">工具与日志</string>
+    <string name="config_section_advanced_summary">运行日志 · 基准测试 · 诊断导出 · 调试</string>
 </resources>

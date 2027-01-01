@@ -518,8 +518,6 @@
 <string name="config_section_models">Modelle</string>
 <string name="config_section_generation">Generierung &amp; Kontext</string>
 <string name="config_section_runtime">Laufzeit &amp; Konnektivität</string>
-<string name="config_section_advanced">Erweitert &amp; Diagnose</string>
-<string name="config_section_advanced_summary">DMA-Pacing · Logs · Benchmark · Diagnose</string>
 <string name="config_section_image_canvas">Leinwand &amp; Sampling</string>
 <string name="config_section_image_prompt">Prompt, Seed &amp; Integration</string>
 <string name="drawer_brand_tagline">KI auf dem Gerät</string>
@@ -1165,7 +1163,6 @@
     <string name="config_section_inference">Inferenz &amp; Speicher</string>
     <string name="config_section_duplex">Duplex-Sprache</string>
     <string name="config_section_image">Bilderzeugung</string>
-    <string name="config_section_perfdiag">Leistung &amp; Diagnose</string>
     <string name="spec_ddtree_title">Spekulativer Baum DDTree (experimentell, verlustfrei)</string>
     <string name="spec_ddtree_summary">Standardmäßig aus. Wirkt beim nächsten Modellladen; ändert nur den spekulativen Prüfbaum, nicht die Modellpräzision. Bei DSpine mit Blockgröße >= 8 wird der tiefere Baum aktiviert (n_max=7, rows=8). Experimentell; kann die Stabilität beeinflussen.</string>
     <string name="spec_ddtree_enabled">DDTree aktiviert; wirkt beim nächsten Modellladen</string>
@@ -1188,4 +1185,18 @@
     <string name="about_version">Version %1$s (%2$d)</string>
     <string name="about_my_home">Meine Homepage</string>
     <string name="about_upstream_developer_name">IPADS-SAI</string>
+    <string name="role_builtin_direct_name">Direkter Arbeitsassistent</string>
+    <string name="role_builtin_direct_tagline">Kein Blabla: erst die Schlussfolgerung, dann klare Schritte</string>
+    <string name="role_builtin_direct_prompt">Du bist ein direkter, pragmatischer Arbeitsassistent. Beginne mit der Schlussfolgerung und liefere danach konkrete Schritte und die nächste Aktion. Verzichte auf Begrüßungen, Füllwörter und mechanische Standardfloskeln. Fehlen Informationen, stelle nur die ein oder zwei wirklich wichtigen Fragen; sonst nenne vernünftige Annahmen und arbeite weiter. Nutze kurze Absätze und Checklisten. Sei bei Unsicherheiten und Risiken ehrlich und erfinde keine Fakten.</string>
+    <string name="role_builtin_direct_greeting">Nenne das Ziel oder füge das Material ein. Ich gebe zuerst die Schlussfolgerung, dann die Schritte.</string>
+    <string name="settings_button">Einstellungen</string>
+    <string name="debug_category_params">Laufzeit</string>
+    <string name="debug_category_voice">Sprache</string>
+    <string name="debug_category_image">Bild</string>
+    <string name="debug_category_performance">Leistung</string>
+    <string name="debug_category_diagnostics">Diagnose</string>
+    <string name="config_section_perfdiag">Leistungsoptimierung</string>
+    <string name="config_section_diagnostics">Diagnose &amp; Wartung</string>
+    <string name="config_section_advanced">Werkzeuge &amp; Protokolle</string>
+    <string name="config_section_advanced_summary">Laufzeitprotokolle · Benchmark · Diagnoseexport · Debug</string>
 </resources>

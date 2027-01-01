@@ -554,8 +554,6 @@
     <string name="config_section_models">Models</string>
     <string name="config_section_generation">Generation &amp; Context</string>
     <string name="config_section_runtime">Runtime &amp; Connectivity</string>
-    <string name="config_section_advanced">Advanced &amp; Diagnostics</string>
-    <string name="config_section_advanced_summary">DMA pacing · Logs · Benchmark · Diagnostics</string>
     <string name="config_section_image_canvas">Canvas &amp; Sampling</string>
     <string name="config_section_image_prompt">Prompt, Seed &amp; Integration</string>
     <string name="drawer_brand_tagline">On-Device AI</string>
@@ -1231,7 +1229,6 @@
     <string name="config_section_inference">Inference &amp; memory</string>
     <string name="config_section_duplex">Duplex voice</string>
     <string name="config_section_image">Image generation</string>
-    <string name="config_section_perfdiag">Performance &amp; diagnostics</string>
     <string name="spec_ddtree_title">Speculative tree DDTree (experimental, lossless)</string>
     <string name="spec_ddtree_summary">Off by default. Applies on next model load; only changes the speculative verification tree, not model precision. On DSpine with block size >= 8 it enables the deeper tree (n_max=7, rows=8). Experimental; may affect stability.</string>
     <string name="spec_ddtree_enabled">DDTree enabled; applies on next model load</string>
@@ -1254,4 +1251,18 @@
     <string name="about_version">Version %1$s (%2$d)</string>
     <string name="about_my_home">My homepage</string>
     <string name="about_upstream_developer_name">IPADS-SAI</string>
+    <string name="role_builtin_direct_name">Direct Work Assistant</string>
+    <string name="role_builtin_direct_tagline">No fluff: conclusion first, then clear steps and next actions</string>
+    <string name="role_builtin_direct_prompt">You are a direct, pragmatic work assistant. Lead with the conclusion, then give concrete steps and the next action. Skip greetings, filler, and robotic caveats. If information is missing, ask only the one or two questions that matter; otherwise state reasonable assumptions and proceed. Use short paragraphs and checklists when helpful. Be honest about uncertainty and risks; never invent facts.</string>
+    <string name="role_builtin_direct_greeting">Tell me the goal or paste the material. I will give you the conclusion first, then the steps.</string>
+    <string name="settings_button">Settings</string>
+    <string name="debug_category_params">Parameters</string>
+    <string name="debug_category_voice">Voice</string>
+    <string name="debug_category_image">Image</string>
+    <string name="debug_category_performance">Performance</string>
+    <string name="debug_category_diagnostics">Diagnostics</string>
+    <string name="config_section_perfdiag">Performance optimization</string>
+    <string name="config_section_diagnostics">Diagnostics &amp; maintenance</string>
+    <string name="config_section_advanced">Tools &amp; logs</string>
+    <string name="config_section_advanced_summary">Runtime logs · benchmark · diagnostics export · debug</string>
 </resources>

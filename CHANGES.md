@@ -19,3 +19,10 @@ permitted; commercial use requires a separate written agreement with the
 copyright holder.
 
 Upstream: https://github.com/IPADS-SAI/Mobiinfer-Android
+
+## Orbit v0.0.3
+
+- Fixed double leading `v` in the drawer version label.
+- Recategorised the Parameters & Diagnostics page; performance and diagnostics are separate groups.
+- Added a settings button to the chat toolbar.
+- Added the "Direct Work Assistant" built-in role preset.

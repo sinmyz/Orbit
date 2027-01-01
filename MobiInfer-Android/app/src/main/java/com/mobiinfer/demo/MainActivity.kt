@@ -867,7 +867,7 @@ class MainActivity : AppCompatActivity() {
     private fun initViews() {
         recyclerChat = findViewById(R.id.recycler_chat)
         findViewById<TextView>(R.id.tv_version).text =
-            getString(R.string.version_label, UpdateChecker.installedVersionName(this))
+            getString(R.string.version_label, UpdateChecker.normalisedVersionName(UpdateChecker.installedVersionName(this)))
         etInput = findViewById(R.id.et_input)
         btnSend = findViewById(R.id.btn_send)
         btnImage = findViewById(R.id.btn_image)
@@ -1622,6 +1622,10 @@ class MainActivity : AppCompatActivity() {
         tvTitleModel.setOnClickListener { showModelSelector() }
         btnModelSelect.setOnClickListener { showModelSelector() }
         btnModelManager.setOnClickListener {
+            navigatingInternalActivity = true
+            startActivity(Intent(this, ModelManagerActivity::class.java))
+        }
+        findViewById<ImageButton>(R.id.btn_top_settings).setOnClickListener {
             navigatingInternalActivity = true
             startActivity(Intent(this, ModelManagerActivity::class.java))
         }

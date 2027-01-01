@@ -47,6 +47,7 @@ object RolePresetStore {
     const val PRESET_SHARP_FRIEND_ID: String = "sharp_friend"
     const val PRESET_WARM_LISTENER_ID: String = "warm_listener"
     const val PRESET_WRITING_EDITOR_ID: String = "writing_editor"
+    const val PRESET_DIRECT_WORK_ID: String = "direct_work_assistant"
 
     const val EXPORT_FORMAT_V1: String = "mobiinfer_role_card_v1"
 
@@ -64,6 +65,7 @@ object RolePresetStore {
         PRESET_SHARP_FRIEND_ID,
         PRESET_WARM_LISTENER_ID,
         PRESET_WRITING_EDITOR_ID,
+        PRESET_DIRECT_WORK_ID,
     )
 
     private val SAFE_ID_REGEX = Regex("^[a-zA-Z0-9_-]{1,$MAX_ID_CHARS}$")
@@ -151,6 +153,15 @@ object RolePresetStore {
             builtIn = true,
             updatedAtMs = 0L,
         ),
+        RolePreset(
+            id = PRESET_DIRECT_WORK_ID,
+            name = context.getString(R.string.role_builtin_direct_name),
+            tagline = context.getString(R.string.role_builtin_direct_tagline),
+            systemPrompt = context.getString(R.string.role_builtin_direct_prompt),
+            greeting = context.getString(R.string.role_builtin_direct_greeting),
+            builtIn = true,
+            updatedAtMs = 0L,
+        ),
     )
 
     /**
@@ -198,6 +209,14 @@ object RolePresetStore {
             tagline = "Polishes emails, articles, summaries, and natural CN-EN translation",
             systemPrompt = "You are a skilled writing editor and bilingual translator. Polish emails, articles, and summaries for clarity and flow, and produce natural, idiomatic translations without stiff machine phrasing. Preserve the author's intent, match the requested tone, and deliver clean output directly without filler.",
             greeting = "Paste the text you want to polish or translate and tell me the tone you prefer.",
+            builtIn = true,
+        ),
+        RolePreset(
+            id = PRESET_DIRECT_WORK_ID,
+            name = "Direct Work Assistant",
+            tagline = "No fluff: conclusion first, then clear steps and next actions",
+            systemPrompt = "You are a direct, pragmatic work assistant. Lead with the conclusion, then give concrete steps and the next action. Skip greetings, filler, and robotic caveats. If information is missing, ask only the one or two questions that matter; otherwise state reasonable assumptions and proceed. Use short paragraphs and checklists when helpful. Be honest about uncertainty and risks; never invent facts.",
+            greeting = "Tell me the goal or paste the material. I will give you the conclusion first, then the steps.",
             builtIn = true,
         ),
     )

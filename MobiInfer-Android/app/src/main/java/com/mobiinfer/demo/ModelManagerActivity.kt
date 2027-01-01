@@ -89,6 +89,7 @@ class ModelManagerActivity : AppCompatActivity() {
 
     private var selectedTab = ModelManagerTab.LLM
     private var settingsPage = SettingsPage.DOWNLOAD
+    private var debugCategory = DebugCategory.PARAMS
     private var sliderImageWidth: Slider? = null
     private var sliderImageHeight: Slider? = null
 
@@ -224,6 +225,7 @@ class ModelManagerActivity : AppCompatActivity() {
 
         setupTabSelector()
         setupSettingsPageToggle()
+        setupDebugCategoryToggle()
         renderTabContent()
         refreshImageToolSwitch()
         observeDownloads()
@@ -1822,6 +1824,47 @@ class ModelManagerActivity : AppCompatActivity() {
         }
     }
 
+    private fun debugCategoriesFor(tab: ModelManagerTab): List<DebugCategory> = when (tab) {
+        ModelManagerTab.IMAGE -> listOf(
+            DebugCategory.IMAGE,
+            DebugCategory.PERFORMANCE,
+            DebugCategory.DIAGNOSTICS,
+        )
+        ModelManagerTab.OMNI -> listOf(
+            DebugCategory.VOICE,
+            DebugCategory.PARAMS,
+            DebugCategory.PERFORMANCE,
+            DebugCategory.DIAGNOSTICS,
+        )
+        ModelManagerTab.LLM -> listOf(
+            DebugCategory.PARAMS,
+            DebugCategory.PERFORMANCE,
+            DebugCategory.DIAGNOSTICS,
+        )
+        else -> listOf(DebugCategory.PERFORMANCE, DebugCategory.DIAGNOSTICS)
+    }
+
+    private fun setupDebugCategoryToggle() {
+        val toggle = findViewById<MaterialButtonToggleGroup>(R.id.toggle_debug_category)
+        toggle.isSaveEnabled = false
+        for (id in listOf(
+            R.id.btn_debug_cat_params,
+            R.id.btn_debug_cat_voice,
+            R.id.btn_debug_cat_image,
+            R.id.btn_debug_cat_performance,
+            R.id.btn_debug_cat_diagnostics,
+        )) {
+            findViewById<View>(id).isSaveEnabled = false
+        }
+        toggle.addOnButtonCheckedListener { _, checkedId, isChecked ->
+            if (!isChecked) return@addOnButtonCheckedListener
+            val next = DebugCategory.fromButtonId(checkedId) ?: return@addOnButtonCheckedListener
+            if (next == debugCategory) return@addOnButtonCheckedListener
+            debugCategory = next
+            renderTabContent()
+        }
+    }
+
     private fun setupTabSelector() {
         val toggle = findViewById<MaterialButtonToggleGroup>(R.id.toggle_config_mode)
         // The saved tab and incoming intent determine the checked button.
@@ -1862,22 +1905,50 @@ class ModelManagerActivity : AppCompatActivity() {
         val debugPage = settingsPage == SettingsPage.DEBUG
         // Advanced diagnostics and the device capability check are parameter /
         // debugging tools, not part of the model-download list.
-        findViewById<View>(R.id.card_performance_mode).isVisible = debugPage
-        findViewById<View>(R.id.card_spec_ddtree).isVisible = debugPage
-        findViewById<View>(R.id.card_static_window).isVisible = debugPage
-        findViewById<View>(R.id.tv_config_section_perfdiag).isVisible = debugPage
-        findViewById<View>(R.id.card_advanced_diagnostics).isVisible = debugPage
-        findViewById<View>(R.id.card_device_capability).isVisible = debugPage
+        val allowedDebugCategories = if (debugPage) {
+            debugCategoriesFor(selectedTab).filter { category ->
+                when (category) {
+                    DebugCategory.IMAGE -> showNpuContent
+                    DebugCategory.VOICE -> showDuplexContent
+                    DebugCategory.PARAMS -> selectedTab == ModelManagerTab.LLM || showDuplexContent
+                    DebugCategory.PERFORMANCE, DebugCategory.DIAGNOSTICS -> true
+                }
+            }.ifEmpty { listOf(DebugCategory.PERFORMANCE, DebugCategory.DIAGNOSTICS) }
+        } else emptyList()
+        if (debugPage) {
+            if (debugCategory !in allowedDebugCategories) {
+                debugCategory = allowedDebugCategories.first()
+            }
+            val toggle = findViewById<MaterialButtonToggleGroup>(R.id.toggle_debug_category)
+            if (toggle.checkedButtonId != debugCategory.buttonId) {
+                toggle.check(debugCategory.buttonId)
+            }
+            for (category in DebugCategory.entries) {
+                findViewById<View>(category.buttonId).isVisible = category in allowedDebugCategories
+            }
+        }
+        findViewById<View>(R.id.debug_category_bar).isVisible = debugPage
+        val showParams = debugPage && debugCategory == DebugCategory.PARAMS
+        val showVoice = debugPage && debugCategory == DebugCategory.VOICE
+        val showImage = debugPage && debugCategory == DebugCategory.IMAGE
+        val showPerformance = debugPage && debugCategory == DebugCategory.PERFORMANCE
+        val showDiagnostics = debugPage && debugCategory == DebugCategory.DIAGNOSTICS
+        findViewById<View>(R.id.card_performance_mode).isVisible = showPerformance
+        findViewById<View>(R.id.card_spec_ddtree).isVisible = showPerformance
+        findViewById<View>(R.id.card_static_window).isVisible = showPerformance
+        findViewById<View>(R.id.tv_config_section_perfdiag).isVisible = showPerformance
+        findViewById<View>(R.id.tv_config_section_diagnostics).isVisible = showDiagnostics
+        findViewById<View>(R.id.card_advanced_diagnostics).isVisible = showDiagnostics
+        findViewById<View>(R.id.card_device_capability).isVisible = showDiagnostics
         findViewById<View>(R.id.tv_config_section_models).isVisible = !debugPage
         findViewById<View>(R.id.card_orphaned_model_storage).isVisible =
             !debugPage && latestOrphanedDirs.isNotEmpty()
         findViewById<View>(R.id.btn_import_model).isVisible = selectedTab.showsLanguageSettings && !debugPage
-        findViewById<View>(R.id.group_omni_settings).isVisible = showDuplexContent && debugPage
-        findViewById<View>(R.id.tv_duplex_chat_settings_hint).isVisible = showDuplexContent && debugPage
-        findViewById<View>(R.id.group_llm_settings).isVisible =
-            (selectedTab == ModelManagerTab.LLM || showDuplexContent) && debugPage
+        findViewById<View>(R.id.group_omni_settings).isVisible = showDuplexContent && showVoice
+        findViewById<View>(R.id.tv_duplex_chat_settings_hint).isVisible = showDuplexContent && showVoice
+        findViewById<View>(R.id.group_llm_settings).isVisible = showParams
         findViewById<View>(R.id.group_image_settings).isVisible =
-            selectedTab == ModelManagerTab.IMAGE && showNpuContent && debugPage
+            selectedTab == ModelManagerTab.IMAGE && showNpuContent && showImage
         findViewById<View>(R.id.btn_h3_video).isVisible =
             selectedTab == ModelManagerTab.VIDEO && showNpuContent && !debugPage
         recyclerModels.isVisible = !debugPage && when {
@@ -2777,6 +2848,18 @@ class ModelManagerActivity : AppCompatActivity() {
     }
 
     private enum class SettingsPage { DOWNLOAD, DEBUG }
+
+    private enum class DebugCategory(val buttonId: Int) {
+        PARAMS(R.id.btn_debug_cat_params),
+        VOICE(R.id.btn_debug_cat_voice),
+        IMAGE(R.id.btn_debug_cat_image),
+        PERFORMANCE(R.id.btn_debug_cat_performance),
+        DIAGNOSTICS(R.id.btn_debug_cat_diagnostics);
+
+        companion object {
+            fun fromButtonId(id: Int): DebugCategory? = entries.firstOrNull { it.buttonId == id }
+        }
+    }
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
