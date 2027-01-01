@@ -5,7 +5,7 @@ IPADS-SAI (original Copyright 2026 Erhu Feng).
 
 This repository contains changes made by sinmyz, including:
 
-- Rebranced the Android app as Orbit and replaced its icon/About screen.
+- Rebranded the Android app as Orbit and replaced its icon/About screen.
 - Added the in-app About screen with upstream attribution.
 - Added GitHub Releases API update checking.
 - Removed the original crash-report upload endpoint.
