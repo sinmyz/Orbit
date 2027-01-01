@@ -1,0 +1,147 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Orbit palette sampled from ClawMate's Android design tokens. -->
+    <!-- Slightly deepened from ClawMate's #8066FF so white button labels pass AA. -->
+    <color name="primary">#FF0F1115</color>
+    <color name="on_primary">#FFFFFFFF</color>
+    <color name="primary_container">#FFEDF3FE</color>
+    <color name="on_primary_container">#FF0F1115</color>
+    <color name="secondary">#FF4176E6</color>
+    <color name="on_secondary">#FFFFFFFF</color>
+    <color name="secondary_container">#FFDBEAFE</color>
+    <color name="on_secondary_container">#FF0F1115</color>
+    <color name="background">#FFFFFFFF</color>
+    <color name="surface">#FFFFFFFF</color>
+    <color name="on_surface">#FF0F1115</color>
+    <color name="surface_variant">#FFFFFFFF</color>
+    <color name="on_surface_variant">#FF61666B</color>
+    <color name="outline">#FFADB2B8</color>
+    <color name="outline_variant">#FFE1E5EE</color>
+    <color name="surface_container_lowest">#FFFFFFFF</color>
+    <color name="surface_container_low">#FFF9FAFB</color>
+    <color name="surface_container">#FFF5F7FA</color>
+    <color name="surface_container_high">#FFF1F3F5</color>
+    <color name="surface_container_highest">#FFE9ECF2</color>
+    <color name="error">#FFEF4444</color>
+    <color name="on_error">#FFFFFFFF</color>
+    <color name="error_container">#FFFEE2E2</color>
+    <color name="on_error_container">#FF570C0C</color>
+    <color name="tertiary">#FF4176E6</color>
+    <color name="on_tertiary">#FFFFFFFF</color>
+    <color name="tertiary_container">#FFEDF3FE</color>
+    <color name="on_tertiary_container">#FF0F1115</color>
+    <color name="surface_inverse">#FF2C2C2E</color>
+    <color name="on_surface_inverse">#FFF9FAFB</color>
+    <color name="video_badge_scrim">#CC2F3038</color>
+    <color name="state_success">#FF187038</color>
+    <color name="state_success_container">#FFE6FAED</color>
+    <color name="on_state_success_container">#FF07351A</color>
+    <color name="state_warning">#FF8A5700</color>
+    <color name="state_warning_container">#FFFEF5E7</color>
+    <color name="on_state_warning_container">#FF2C1600</color>
+    <color name="state_error">#FFB91C1C</color>
+    <color name="state_error_container">#FFFEE2E2</color>
+    <color name="on_state_error_container">#FF410002</color>
+    <color name="window_background">#FFFFFFFF</color>
+    <color name="black">#FF000000</color>
+    <color name="white">#FFFFFFFF</color>
+
+    <!-- Keep the existing icon canvas until the Orbit launcher mark is updated. -->
+    <color name="ic_launcher_background">#FF000000</color>
+    <color name="welcome_chipset_standard">#8A5700</color>
+    <color name="welcome_chipset_supported">#187038</color>
+    <color name="local_api_lan_warning">#8A5700</color>
+
+    <!-- Scoped Settings & Model Manager editorial tokens (harmonized with @color/primary). -->
+    <color name="settings_canvas">#FFFFFFFF</color>
+    <color name="settings_card_surface">#FFFFFFFF</color>
+    <color name="settings_card_selected_surface">#FFF5F7FA</color>
+    <color name="settings_card_ready_surface">#FFFFFFFF</color>
+    <color name="settings_card_stroke">#FFE1E5EE</color>
+    <color name="settings_card_ready_stroke">#FFB7C8FE</color>
+    <color name="settings_divider">#FFEDEEF0</color>
+    <color name="settings_pill_bg">#FFF1F3F5</color>
+    <color name="settings_chip_stroke">#FFE1E5EE</color>
+    <color name="settings_text_primary">#FF0F1115</color>
+    <color name="settings_text_secondary">#FF61666B</color>
+    <color name="settings_section_header">#FF81858C</color>
+    <color name="settings_uncensored_off_bg">#FFFFFFFF</color>
+    <color name="settings_uncensored_off_stroke">#FFE1E5EE</color>
+    <color name="settings_uncensored_off_text">#FF61666B</color>
+    <color name="settings_uncensored_loading_bg">#FFF5F7FA</color>
+    <color name="settings_uncensored_on_bg">#FFEDF3FE</color>
+    <color name="settings_uncensored_on_stroke">#FF4176E6</color>
+    <color name="settings_uncensored_on_text">#FF0F1115</color>
+    <color name="settings_running_bg">#FFE6FAED</color>
+    <color name="settings_running_text">#FF187038</color>
+    <color name="settings_ready_badge_bg">#FFEDF3FE</color>
+    <color name="settings_ready_badge_stroke">#FFB7C8FE</color>
+    <color name="settings_ready_badge_text">#FF4176E6</color>
+    <color name="settings_ready_chip_active_bg">#FFDBEAFE</color>
+    <color name="settings_ready_chip_active_stroke">#FF4176E6</color>
+    <!-- Orchid-amethyst update palette: analogous to @color/primary (#7B59FB) yet unmistakably distinct from ready/retired. -->
+    <color name="settings_update_badge_bg">#FFEDF3FE</color>
+    <color name="settings_update_badge_stroke">#FFB7C8FE</color>
+    <color name="settings_update_badge_text">#FF4176E6</color>
+    <color name="settings_update_chip_active_bg">#FFDBEAFE</color>
+    <color name="settings_update_chip_active_stroke">#FF4176E6</color>
+    <color name="settings_card_update_stroke">#FFB7C8FE</color>
+    <color name="settings_update_button_bg">#FF4176E6</color>
+    <color name="settings_update_button_text">#FFFFFFFF</color>
+    <color name="settings_warning_surface">#FFFEF5E7</color>
+    <color name="settings_warning_stroke">#FFF7D9AD</color>
+    <color name="settings_retired_badge_bg">#FFF5F7FA</color>
+    <color name="settings_retired_badge_stroke">#FFE1E5EE</color>
+    <color name="settings_retired_badge_text">#FF61666B</color>
+    <color name="settings_retired_chip_active_bg">#FFE9ECF2</color>
+    <color name="settings_retired_chip_active_stroke">#FFADB2B8</color>
+    <color name="settings_dot_inactive">#FFCFD3D6</color>
+    <color name="settings_backend_badge_bg">#FFF1F3F5</color>
+    <color name="settings_backend_badge_text">#FF61666B</color>
+    <color name="settings_mini_switch_track_off">#FFD5D8DC</color>
+    <color name="settings_mini_switch_track_loading">#FF9BB8F0</color>
+    <color name="settings_mini_switch_thumb_stroke">#14000000</color>
+    <color name="settings_drawer_new_stroke">#FFB7C8FE</color>
+    <!-- Alias to the accessible Material role. The previous value was 3.11:1 on light surfaces. -->
+    <color name="settings_conv_time">@color/on_surface_variant</color>
+
+    <!-- Local API Live Monitor semantic status tokens (light). -->
+    <color name="monitor_dot_idle">#FF187038</color>
+    <color name="monitor_dot_serving">#FF4176E6</color>
+    <color name="monitor_dot_error">#FF8A5700</color>
+    <color name="monitor_badge_ok_bg">#FFE6FAED</color>
+    <color name="monitor_badge_ok_text">#FF187038</color>
+    <color name="monitor_badge_warn_bg">#FFFEF5E7</color>
+    <color name="monitor_badge_warn_text">#FF8A5700</color>
+    <color name="monitor_badge_err_bg">#FFFEE2E2</color>
+    <color name="monitor_badge_err_text">#FFB91C1C</color>
+    <color name="monitor_sheet_handle">#FFD5D8DC</color>
+
+    <!-- Model card tokens (scoped to item_model_card). -->
+    <color name="model_card_surface">#FFFFFFFF</color>
+    <color name="model_card_text_primary">#FF0F1115</color>
+    <color name="model_card_text_secondary">#FF61666B</color>
+    <color name="model_card_text_tertiary">#FF81858C</color>
+    <color name="model_card_border">#FFE1E5EE</color>
+    <color name="model_card_brand">#FF4176E6</color>
+    <color name="model_card_brand_soft">#FFEDF3FE</color>
+    <color name="model_card_on_brand_soft">#FF0F1115</color>
+    <color name="model_card_brand_border">#FFB7C8FE</color>
+    <color name="model_card_success_bg">#FFE6FAED</color>
+    <color name="model_card_success_text">#FF187038</color>
+    <color name="model_card_error">#FFB42318</color>
+    <color name="model_card_progress_track">#FFEDEEF0</color>
+    <color name="model_card_thumb">#FFFFFFFF</color>
+    <color name="model_card_thumb_stroke">#14000000</color>
+    <color name="model_card_action_bg">#FFF5F7FA</color>
+    <color name="model_card_action_ripple">#1F000000</color>
+    <color name="model_card_primary_button_bg">#FF0F1115</color>
+    <color name="model_card_primary_button_text">#FFFFFFFF</color>
+    <color name="model_card_action_ripple_primary">#33FFFFFF</color>
+    <color name="model_card_shadow">#17000000</color>
+    <color name="video_call_icon_on_dark">#FFFFFFFF</color>
+    <color name="video_call_voice_ring_fill">#26FFFFFF</color>
+    <color name="video_call_voice_ring_stroke">#38FFFFFF</color>
+    <color name="chat_user_bubble">#FFEDF3FE</color>
+    <color name="sidebar_fill">#FFF9FAFB</color>
+</resources>

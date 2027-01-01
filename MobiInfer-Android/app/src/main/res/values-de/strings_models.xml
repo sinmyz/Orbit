@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Qwen4-35B-A3B H-Quant 5-Stufen Modellbeschreibungen -->
+    <string name="model_desc_qwen4_iq2_nl_g16">35B-A3B · HQ2 · DFlashSpine · Bildanalyse</string>
+    <string name="model_desc_qwen4_mix23">35B-A3B · Mix23 · DFlashSpine · Bildanalyse</string>
+    <string name="model_desc_qwen4_iq3_nl_g16">35B-A3B · HQ3 · DFlashSpine · Bildanalyse</string>
+    <string name="model_desc_qwen4_iq4_nl">35B-A3B · HQ4 · DFlashSpine · Bildanalyse</string>
+    <string name="model_desc_qwen4_iq5_nl_g16">35B-A3B · HQ5 · DFlashSpine · Bildanalyse</string>
+
+    <!-- Pure-NPU Quantisierungsstufen-Labels -->
+    <string name="model_tier_iq2_pure_npu">HQ2 Schnell</string>
+    <string name="model_tier_mix23_pure_npu">Mix23 Hybrid</string>
+    <string name="model_tier_iq3_pure_npu">HQ3 Empfohlen</string>
+    <string name="model_tier_iq4_pure_npu">HQ4 Hoch</string>
+    <string name="model_tier_iq5_pure_npu">HQ5 Max IQ</string>
+
+    <!-- Veraltete Legacy-K-Quant-Labels (nur bei vorhandenen lokalen Dateien in der Qwen4-Karte sichtbar) -->
+    <string name="model_tier_q2k_retired">Q2_K Veraltet</string>
+    <string name="model_tier_q3k_retired">Q3_K Veraltet</string>
+    <string name="model_tier_q40_retired">Q4_0 Veraltet</string>
+    <string name="model_tier_gsq_rco_retired">GSQ Veraltet</string>
+    <string name="model_tier_q4k_retired">Q4_K Veraltet</string>
+
+    <!-- Veraltete Legacy-K-Quant-Qwen4-Stufen (für Upgrade-Kompatibilität erhalten) -->
+    <string name="model_desc_qwen4_q2k_retired">35B-A3B · Q2_K · Veraltet · 25,5 GB</string>
+    <string name="model_desc_qwen4_q3k_retired">35B-A3B · Q3_K · Veraltet · 28,9 GB</string>
+    <string name="model_desc_qwen4_q40_retired">35B-A3B · Q4_0 · Veraltet · 33,2 GB</string>
+    <string name="model_desc_qwen4_gsq_rco_q3k_retired">35B-A3B · GSQ-RCO · Veraltet · 29,0 GB</string>
+</resources>

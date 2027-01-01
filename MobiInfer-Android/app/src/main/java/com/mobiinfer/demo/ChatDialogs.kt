@@ -1,0 +1,107 @@
+package com.mobiinfer.demo
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
+
+import android.widget.EditText
+import android.widget.Toast
+import androidx.appcompat.app.AlertDialog
+import androidx.appcompat.app.AppCompatActivity
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+/**
+ * Stateless confirmation and prompt dialog builders extracted from
+ * [MainActivity] (clear chat, rename conversation, delete conversation,
+ * insufficient-storage warning).
+ */
+internal object ChatDialogs {
+
+    fun showClearChatDialog(
+        activity: AppCompatActivity,
+        onConfirmed: () -> Unit,
+    ) {
+        if (activity.isDestroyed || activity.isFinishing) return
+        MaterialAlertDialogBuilder(activity)
+            .setTitle(R.string.clear_chat)
+            .setMessage(R.string.clear_chat_confirm)
+            .setPositiveButton(R.string.confirm) { _, _ -> onConfirmed() }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
+    }
+
+    fun showInsufficientStorageDialog(
+        activity: AppCompatActivity,
+        modelName: String,
+        decision: StoragePreflight.SpaceDecision,
+    ) {
+        if (activity.isDestroyed || activity.isFinishing) return
+        MaterialAlertDialogBuilder(activity)
+            .setTitle(R.string.storage_preflight_title)
+            .setMessage(
+                activity.getString(
+                    R.string.storage_preflight_message,
+                    modelName,
+                    StoragePreflight.formatStorageSize(decision.requiredBytesWithMargin),
+                    StoragePreflight.formatStorageSize(decision.availableBytes),
+                    StoragePreflight.formatStorageSize(decision.deficitBytes),
+                )
+            )
+            .setPositiveButton(R.string.storage_preflight_ok, null)
+            .show()
+    }
+
+    fun showRenameConversationDialog(
+        activity: AppCompatActivity,
+        meta: ConversationMeta,
+        onRenamed: () -> Unit,
+    ) {
+        if (activity.isDestroyed || activity.isFinishing) return
+        val untitled = ConversationStore.isUntitled(meta)
+        val initialText = if (untitled) "" else meta.title
+        val input = EditText(activity).apply {
+            setText(initialText)
+            setHint(if (untitled) R.string.default_conversation_title else R.string.rename_conversation_hint)
+            setSelection(text.length)
+        }
+        MaterialAlertDialogBuilder(activity)
+            .setTitle(R.string.rename_conversation)
+            .setView(input)
+            .setPositiveButton(R.string.confirm) { _, _ ->
+                val name = sanitizeConversationTitle(input.text.toString())
+                if (name != null && name != initialText) {
+                    val appCtx = activity.applicationContext
+                    activity.lifecycleScope.launch {
+                        val renamed = withContext(ConversationStore.ioDispatcher + NonCancellable) {
+                            runCatchingNonCancellation { ConversationStore.rename(appCtx, meta.id, name) }.isSuccess
+                        }
+                        if (activity.isDestroyed || activity.isFinishing) return@launch
+                        if (renamed) onRenamed()
+                        else Toast.makeText(activity, R.string.conversation_storage_error, Toast.LENGTH_LONG).show()
+                    }
+                }
+            }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
+    }
+
+    fun showDeleteConversationDialog(
+        activity: AppCompatActivity,
+        count: Int,
+        onConfirmed: () -> Unit,
+    ) {
+        if (activity.isDestroyed || activity.isFinishing) return
+        MaterialAlertDialogBuilder(activity)
+            .setTitle(R.string.delete_conversation_title)
+            .setMessage(
+                if (count == 1) activity.getString(R.string.delete_conversation_confirm)
+                else activity.getString(R.string.delete_conversations_confirm, count)
+            )
+            .setPositiveButton(R.string.delete) { _, _ -> onConfirmed() }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
+    }
+
+    internal fun sanitizeConversationTitle(raw: String?): String? =
+        raw?.trim()?.takeIf { it.isNotEmpty() }
+}
