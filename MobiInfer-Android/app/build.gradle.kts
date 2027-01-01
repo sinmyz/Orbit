@@ -153,8 +153,8 @@ android {
         // to the WebP icons in mipmap-{m,h,xh,xxh,xxxh}dpi/.
         minSdk = 24
         targetSdk = 36
-        versionCode = 61
-        versionName = "v0.0.1"
+        versionCode = 62
+        versionName = "v0.0.2"
 
         // Where UpdateChecker looks for the update manifest. Kept out of the
         // Kotlin source so the endpoint can move without editing code:

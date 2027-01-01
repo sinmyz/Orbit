@@ -1244,11 +1244,12 @@
     <string name="about_message">Orbit 是基于 MobiInfer-Android 的非商业修改版。欢迎在 GitHub 反馈与交流。</string>
     <string name="about_user_github">GitHub · github.com/sinmyz</string>
     <string name="about_branch">本分支</string>
-    <string name="about_upstream">原项目</string>
-    <string name="about_upstream_team">原开发团队 · IPADS-SAI</string>
+    <string name="about_upstream">MobiInfer-Android项目</string>
+    <string name="about_upstream_team">MobiInfer-Android开发者</string>
     <string name="about_upstream_repo">github.com/IPADS-SAI/Mobiinfer-Android</string>
     <string name="about_upstream_copyright">Copyright 2026 Erhu Feng</string>
     <string name="about_license">许可证 · Apache 2.0 + 附加非商业条款</string>
     <string name="about_version">版本 %1$s (%2$d)</string>
     <string name="about_my_home">我的主页</string>
+    <string name="about_upstream_developer_name">IPADS-SAI</string>
 </resources>

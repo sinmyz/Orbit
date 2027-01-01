@@ -1180,11 +1180,12 @@
     <string name="about_message">Orbit ist ein nicht-kommerzieller Fork von MobiInfer-Android. Feedback und Austausch sind auf GitHub willkommen.</string>
     <string name="about_user_github">GitHub · github.com/sinmyz</string>
     <string name="about_branch">Dieser Branch</string>
-    <string name="about_upstream">Originalprojekt</string>
-    <string name="about_upstream_team">Originalteam · IPADS-SAI</string>
+    <string name="about_upstream">MobiInfer-Android-Projekt</string>
+    <string name="about_upstream_team">MobiInfer-Android-Entwickler</string>
     <string name="about_upstream_repo">github.com/IPADS-SAI/Mobiinfer-Android</string>
     <string name="about_upstream_copyright">Copyright 2026 Erhu Feng</string>
     <string name="about_license">Lizenz · Apache 2.0 + zusätzliche nicht-kommerzielle Bedingungen</string>
     <string name="about_version">Version %1$s (%2$d)</string>
     <string name="about_my_home">Meine Homepage</string>
+    <string name="about_upstream_developer_name">IPADS-SAI</string>
 </resources>
