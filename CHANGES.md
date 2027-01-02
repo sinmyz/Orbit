@@ -187,3 +187,7 @@ written by the app; native inference remains the pinned upstream engine.
 ## Orbit 0.5.6
 
 - Added an opt-in Unrestricted mode in the Plugins page: tool calls skip interactive confirmations.
+
+## Orbit 0.5.7
+
+- Fixed chat canvas staying white in dark mode by using the theme background color instead of a hard-coded white.
