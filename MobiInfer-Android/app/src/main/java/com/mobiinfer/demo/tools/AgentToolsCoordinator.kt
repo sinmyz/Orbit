@@ -113,6 +113,9 @@ class AgentToolsEngine(
     private val trustedPeersProvider: () -> List<Pair<String, String>> = { emptyList() },
     private val askUserHandlerProvider: () -> ToolHandler? = { null },
     private val systemToolHandlerProvider: () -> List<ToolHandler> = { emptyList() },
+    private val customPluginProvider: () -> List<CustomPlugin> = { emptyList() },
+    private val jsPluginProvider: () -> List<JsPlugin> = { emptyList() },
+    private val fileToolHandlerProvider: () -> ToolHandler? = { null },
 ) {
 
     data class FollowUpTurnRequest(
@@ -143,7 +146,9 @@ class AgentToolsEngine(
     fun activeConfig(): AgentToolsConfig = AgentToolsPrefsStore.load(prefsProvider())
 
     fun isAnyToolEnabled(): Boolean =
-        activeConfig().hasAnyEnabledTool || linuxShellProvider() != null || peerAgentToolProvider() != null
+        activeConfig().hasAnyEnabledTool || linuxShellProvider() != null ||
+            peerAgentToolProvider() != null || customPluginProvider().isNotEmpty() ||
+            jsPluginProvider().isNotEmpty()
 
     /**
      * Secret-free fingerprint of active agent tools + currently registered MCP
@@ -198,6 +203,10 @@ class AgentToolsEngine(
             contextLength = contextLength,
             askUserEnabled = cfg.askUserEnabled,
             systemToolsEnabled = cfg.systemToolsEnabled,
+            customPlugins = customPluginProvider(),
+            imageSearchEnabled = cfg.imageSearchEnabled,
+            jsPlugins = jsPluginProvider(),
+            fileToolsEnabled = cfg.fileToolsEnabled,
         )
     }
 
@@ -223,6 +232,10 @@ class AgentToolsEngine(
             trustedPeers = if (peerActive) trustedPeersProvider() else emptyList(),
             askUserEnabled = AskUserTool.NAME in schemas.toolNames,
             systemToolsEnabled = SystemTools.CALENDAR in schemas.toolNames,
+            customPlugins = customPluginProvider(),
+            imageSearchEnabled = SystemTools.IMAGE_SEARCH in schemas.toolNames,
+            jsPlugins = jsPluginProvider(),
+            fileToolsEnabled = FileManagerTool.NAME in schemas.toolNames,
         )
     }
 
@@ -300,16 +313,30 @@ class AgentToolsEngine(
         if (config.askUserEnabled && askUserHandler != null) {
             handlers[AskUserTool.NAME] = askUserHandler
         }
+        for (plugin in customPluginProvider()) {
+            handlers[plugin.toolName] = CustomPluginTool(plugin)
+        }
+        for (plugin in jsPluginProvider()) {
+            handlers[plugin.toolName] = JsPluginTool(plugin)
+        }
+        if (config.fileToolsEnabled) {
+            fileToolHandlerProvider()?.let { handlers[FileManagerTool.NAME] = it }
+        }
+        if (!config.systemToolsEnabled && config.imageSearchEnabled) {
+            systemTools.getOrNull(4)?.let { handlers[SystemTools.IMAGE_SEARCH] = it }
+        }
         if (config.systemToolsEnabled) {
             val names = listOf(
                 SystemTools.CALENDAR,
                 SystemTools.CLIPBOARD,
                 SystemTools.APP_CONTROL,
                 SystemTools.DEVICE,
+                SystemTools.IMAGE_SEARCH,
+                SystemTools.DEVICE_STATUS,
             )
             systemTools.zip(names).forEach { (handler, name) -> handlers[name] = handler }
         }
-        val effectiveConfig = if (config.toolLimitsEnabled) {
+        val effectiveConfig = (if (config.toolLimitsEnabled) {
             orchestratorConfig
         } else {
             orchestratorConfig.copy(
@@ -317,7 +344,7 @@ class AgentToolsEngine(
                 maxCallsPerRound = 12,
                 maxTurnWallMs = 300_000L,
             )
-        }
+        }).copy(unrestricted = config.unrestrictedToolsEnabled)
         return ToolOrchestrator(
             handlers = handlers,
             consentPrompter = consentPrompter?.let { linuxShell?.consent(it) ?: it },
@@ -529,13 +556,21 @@ class AgentToolsEngine(
                 SystemTools.CLIPBOARD,
                 SystemTools.APP_CONTROL,
                 SystemTools.DEVICE,
+                SystemTools.IMAGE_SEARCH,
+                SystemTools.DEVICE_STATUS,
             )
         ) {
             return ToolCallRequest(
                 callId = parsed.callId,
                 toolName = normalizedName,
                 argumentsJson = parsed.argumentsJson,
-                risk = SystemTools.risk(parsed.argumentsJson),
+                risk = if (normalizedName == SystemTools.IMAGE_SEARCH ||
+                    normalizedName == SystemTools.DEVICE_STATUS
+                ) {
+                    McpToolClassifier.ToolRisk.READ_ONLY
+                } else {
+                    SystemTools.risk(parsed.argumentsJson)
+                },
             )
         }
         if (normalizedName == LinuxShellTool.NAME) {
@@ -585,6 +620,7 @@ class AgentToolsEngine(
 internal class AgentToolsCoordinator(
     private val activity: AppCompatActivity,
     private val engineProvider: () -> LlamaEngine?,
+    private val onToolImage: (path: String, query: String) -> Unit = { _, _ -> },
 ) {
     private var lastMcpBudgetNotice: McpBudgetNotice? = null
     private var activeConsentDialog: AlertDialog? = null
@@ -607,7 +643,10 @@ internal class AgentToolsCoordinator(
                 requestAskUserDialog(question, options, allowFreeText)
             }
         },
-        systemToolHandlerProvider = { SystemTools.handlers(activity) },
+        systemToolHandlerProvider = { SystemTools.handlers(activity, onToolImage) },
+        customPluginProvider = { CustomPluginStore.load(appContext) },
+        jsPluginProvider = { JsPluginStore.load(appContext) },
+        fileToolHandlerProvider = { FileManagerTool(activity) },
         shellErrorLabel = { code ->
             if (code == null) activity.getString(R.string.linux_shell_agent_timeout)
             else activity.getString(R.string.linux_shell_exit, code)

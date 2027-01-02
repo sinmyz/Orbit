@@ -5,6 +5,9 @@ import com.mobiinfer.demo.runCatchingNonCancellation
 import java.net.URI
 import java.net.URISyntaxException
 import java.util.Locale
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 
 /**
  * Citation metadata emitted by web/document retrieval tools so callers can
@@ -303,6 +306,8 @@ class ToolOrchestrator(
                 FETCH_URL_TOOL_NAME,
                 SystemTools.CALENDAR,
                 SystemTools.CLIPBOARD,
+                SystemTools.IMAGE_SEARCH,
+                SystemTools.DEVICE_STATUS,
             ),
         )
         internal const val UNTRUSTED_DATA_CONSENT_REASON: String =
@@ -416,6 +421,8 @@ class ToolOrchestrator(
          * latched, this auto-allow is revoked for the rest of the turn.
          */
         val autoAllowReadOnlyTools: Set<String> = emptySet(),
+        /** Explicit user opt-in: skip all interactive tool confirmations for this profile. */
+        val unrestricted: Boolean = false,
     ) {
         init {
             require(maxRoundsPerTurn >= 1) {
@@ -517,6 +524,43 @@ class ToolOrchestrator(
         val currentRoundIndex = state.roundCount
         val roundResults = ArrayList<ToolExecutionResult>(calls.size)
         var budgetExceededMidRound = false
+        val prefetched: List<ToolExecutionResult>? = if (
+            calls.size in 2..config.maxCallsPerRound &&
+            state.remainingBudgetMs(config.maxTurnWallMs, clockNanos()) > 0L &&
+            calls.all { call ->
+                call.toolName != ASK_USER_TOOL_NAME &&
+                    handlers.containsKey(call.toolName) &&
+                    evaluateConsentRequirement(call, state) == null
+            }
+        ) {
+            coroutineScope {
+                calls.map { call ->
+                    async {
+                        val context = ToolExecutionContext(
+                            roundIndex = currentRoundIndex,
+                            remainingBudgetMs = state.remainingBudgetMs(config.maxTurnWallMs, clockNanos()),
+                            taintedByUntrustedData = state.taintedByUntrustedData,
+                            allowedUserPastedHosts = state.allowedUserPastedHosts,
+                            turnNonce = state.turnNonce,
+                        )
+                        val attempt = runCatchingNonCancellation {
+                            handlers.getValue(call.toolName).execute(call, context)
+                        }
+                        val error = attempt.exceptionOrNull()
+                        if (error is Error) throw error
+                        attempt.fold(
+                            onSuccess = { raw -> raw.copy(callId = call.callId, toolName = call.toolName) },
+                            onFailure = {
+                                errorResult(
+                                    request = call,
+                                    message = "Tool '${call.toolName}' failed during execution.",
+                                )
+                            },
+                        )
+                    }
+                }.awaitAll()
+            }
+        } else null
 
         for ((idx, call) in calls.withIndex()) {
             if (idx >= config.maxCallsPerRound) {
@@ -549,6 +593,13 @@ class ToolOrchestrator(
                         message = "Tool '${call.toolName}' is unavailable.",
                     )
                 )
+                continue
+            }
+
+            if (prefetched != null) {
+                val result = prefetched[idx]
+                applyResultEffects(state, call, result)
+                roundResults.add(result)
                 continue
             }
 
@@ -628,29 +679,7 @@ class ToolOrchestrator(
                 },
             )
 
-            // Monotonic sticky taint latches: take effect immediately before
-            // evaluating the next call in this round or any future round.
-            // Defense-in-depth:
-            // 1) Any successful fetch_url call always taints the turn.
-            // 2) Any local-data tool (or executed linux_shell call, even on
-            //    non-zero exit where stdout/stderr may contain local data)
-            //    latches BOTH local-data taint and untrusted taint so silent
-            //    outbound web auto-allow is revoked for the rest of the turn.
-            val isLocalShell = isLocalShellTool(call.toolName)
-            if (normalizedResult.taintsTurnWithLocalData ||
-                (isLocalShell && (normalizedResult.shellStatus != null || !normalizedResult.isError))
-            ) {
-                state.markLocalDataTainted()
-                state.markUntrustedFromLocalShell()
-            }
-            if (!isLocalShell && !normalizedResult.taintsTurnWithLocalData &&
-                (normalizedResult.taintsTurn || (!normalizedResult.isError && isFetchUrlTool(call.toolName)))
-            ) {
-                state.markTainted()
-            }
-            if (normalizedResult.citations.isNotEmpty()) {
-                state.addCitations(normalizedResult.citations)
-            }
+            applyResultEffects(state, call, normalizedResult)
             roundResults.add(normalizedResult)
         }
 
@@ -676,6 +705,29 @@ class ToolOrchestrator(
         )
     }
 
+    private fun applyResultEffects(
+        state: ToolLoopState,
+        call: ToolCallRequest,
+        result: ToolExecutionResult,
+    ) {
+        // Monotonic sticky taint latches.
+        val isLocalShell = isLocalShellTool(call.toolName)
+        if (result.taintsTurnWithLocalData ||
+            (isLocalShell && (result.shellStatus != null || !result.isError))
+        ) {
+            state.markLocalDataTainted()
+            state.markUntrustedFromLocalShell()
+        }
+        if (!isLocalShell && !result.taintsTurnWithLocalData &&
+            (result.taintsTurn || (!result.isError && isFetchUrlTool(call.toolName)))
+        ) {
+            state.markTainted()
+        }
+        if (result.citations.isNotEmpty()) {
+            state.addCitations(result.citations)
+        }
+    }
+
     private val normalizedAutoAllowReadOnlyTools: Set<String> = config.autoAllowReadOnlyTools
         .map { it.trim().lowercase(Locale.ROOT) }
         .filter { it in BUILTIN_READ_ONLY_TOOLS }
@@ -690,6 +742,7 @@ class ToolOrchestrator(
         request: ToolCallRequest,
         state: ToolLoopState,
     ): String? {
+        if (config.unrestricted) return null
         if (request.toolName.equals(ASK_USER_TOOL_NAME, ignoreCase = true)) {
             // Interactive clarification is safe: it does not touch local data,
             // network resources, or files, and the UI itself asks the user.

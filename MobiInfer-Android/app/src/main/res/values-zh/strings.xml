@@ -1283,4 +1283,11 @@
     <string name="theme_pick_color">选择主题色</string>
     <string name="theme_unavailable">当前 Android 版本不支持动态取色。</string>
     <string name="theme_mode_system">系统默认</string>
+    <string name="thinking_depth_title">思考深度</string>
+    <string name="thinking_depth_off">不思考</string>
+    <string name="thinking_depth_low">低</string>
+    <string name="thinking_depth_high">高</string>
+    <string name="thinking_depth_max">最高</string>
+    <string name="debug_category_plugins">插件</string>
+    <string name="about_mobiinfer_version">基于MobiInfer（v0.5.16.1）</string>
 </resources>

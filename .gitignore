@@ -112,3 +112,6 @@ MobiInfer-demo/thirdparty/*_llama.xcframework/
 
 # VSCode per-user / local absolute paths
 .vscode/
+
+# Native binaries are release assets, not source
+prebuilt-jni/

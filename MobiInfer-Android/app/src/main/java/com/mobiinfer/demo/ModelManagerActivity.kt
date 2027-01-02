@@ -189,6 +189,7 @@ class ModelManagerActivity : AppCompatActivity() {
         findViewById<TextView>(R.id.tv_settings_version).text =
             getString(R.string.version_label, UpdateChecker.normalisedVersionName(UpdateChecker.installedVersionName(this)))
         findViewById<View>(R.id.btn_settings_theme).setOnClickListener { ThemeManager.choose(this) }
+        findViewById<View>(R.id.settings_workspace_location).setOnClickListener { showWorkspacePathDialog() }
         findViewById<View>(R.id.btn_settings_language).setOnClickListener { showLanguagePicker() }
         findViewById<View>(R.id.btn_settings_about).setOnClickListener {
             startActivity(Intent(this, AboutActivity::class.java))
@@ -1825,6 +1826,36 @@ class ModelManagerActivity : AppCompatActivity() {
             ?: if (prefs.getBoolean(KEY_CONFIG_MODE_IMAGE, false)) ModelManagerTab.IMAGE else ModelManagerTab.LLM
     }
 
+    private fun showWorkspacePathDialog() {
+        val input = EditText(this).apply {
+            setText(WorkspaceStore.root(this@ModelManagerActivity).absolutePath)
+            hint = getString(R.string.workspace_path_title)
+            inputType = android.text.InputType.TYPE_CLASS_TEXT
+            setSingleLine(true)
+        }
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.workspace_location_title)
+            .setMessage(R.string.workspace_location_desc)
+            .setView(input)
+            .setPositiveButton(R.string.agent_tools_mcp_save) { _, _ ->
+                WorkspaceStore.setRoot(applicationContext, input.text?.toString().orEmpty())
+                updateWorkspaceSummary()
+            }
+            .setNeutralButton(R.string.workspace_path_reset) { _, _ ->
+                WorkspaceStore.setRoot(applicationContext, "")
+                updateWorkspaceSummary()
+            }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
+    }
+
+    private fun updateWorkspaceSummary() {
+        val root = WorkspaceStore.root(applicationContext)
+        val isDefault = root.absolutePath == java.io.File(applicationContext.filesDir, "workspace").absolutePath
+        findViewById<TextView>(R.id.tv_settings_workspace_path).text =
+            if (isDefault) getString(R.string.workspace_location_default) else root.absolutePath
+    }
+
     private fun showLanguagePicker() {
         val sheet = BottomSheetDialog(this)
         val content = layoutInflater.inflate(R.layout.dialog_language_picker, null)
@@ -1876,6 +1907,7 @@ class ModelManagerActivity : AppCompatActivity() {
             R.id.btn_debug_cat_params,
             R.id.btn_debug_cat_voice,
             R.id.btn_debug_cat_image,
+            R.id.btn_debug_cat_plugins,
             R.id.btn_debug_cat_performance,
             R.id.btn_debug_cat_diagnostics,
         )) {
@@ -1944,6 +1976,7 @@ class ModelManagerActivity : AppCompatActivity() {
         val showGraphicsContent = showGraphics && npuSupported
         val showPerformance = debugPage && debugCategory == DebugCategory.PERFORMANCE
         val showPhone = debugPage && debugCategory == DebugCategory.PHONE_CONTROL
+        val showPlugins = debugPage && debugCategory == DebugCategory.PLUGINS
         val showDiagnostics = debugPage && debugCategory == DebugCategory.DIAGNOSTICS
         val showAbout = debugPage && debugCategory == DebugCategory.ABOUT
 
@@ -1953,7 +1986,7 @@ class ModelManagerActivity : AppCompatActivity() {
         findViewById<View>(R.id.group_omni_settings).isVisible = showPhone && showDuplexContent
         findViewById<View>(R.id.tv_duplex_chat_settings_hint).isVisible = showPhone && showDuplexContent
         findViewById<View>(R.id.group_llm_settings).isVisible =
-            showGraphics || showPerformance || showPhone || showDiagnostics
+            showGraphics || showPerformance || showPhone || showPlugins || showDiagnostics
         findViewById<View>(R.id.tv_config_section_inference).isVisible = showPerformance
         findViewById<View>(R.id.tv_config_section_runtime).isVisible = showPhone
         findViewById<View>(R.id.card_vision_resolution).isVisible = showGraphicsContent
@@ -1961,10 +1994,19 @@ class ModelManagerActivity : AppCompatActivity() {
         if (!showPerformance) {
             findViewById<View>(R.id.panel_advanced_inference).isVisible = false
         }
-        findViewById<View>(R.id.card_runtime_settings).isVisible = showPhone
+        findViewById<View>(R.id.card_runtime_settings).isVisible = showPhone || showPlugins
         findViewById<View>(R.id.settings_local_api).isVisible = showPhone
-        findViewById<View>(R.id.settings_agent_tools).isVisible = showPhone
-        findViewById<View>(R.id.settings_linux_shell).isVisible = showPhone
+        findViewById<View>(R.id.settings_agent_tools).isVisible = showPlugins
+        findViewById<View>(R.id.settings_linux_shell).isVisible = showPlugins
+        findViewById<View>(R.id.settings_workspace_location).isVisible = showPlugins
+        findViewById<View>(R.id.div_workspace).isVisible = showPlugins
+        findViewById<View>(R.id.row_agent_unrestricted).isVisible = showPlugins
+        if (!showPlugins) {
+            findViewById<View>(R.id.settings_agent_tools_panel).isVisible = false
+        }
+        if (!showPhone) {
+            findViewById<View>(R.id.settings_local_api_panel).isVisible = false
+        }
         findViewById<View>(R.id.group_image_settings).isVisible = showGraphicsContent
         findViewById<View>(R.id.card_performance_mode).isVisible = showPerformance
         findViewById<View>(R.id.card_static_window).isVisible = showPerformance
@@ -2816,6 +2858,7 @@ class ModelManagerActivity : AppCompatActivity() {
         otaUpdateCoordinator.retryPendingInstall()
         findViewById<TextView>(R.id.tv_settings_theme_value).text =
             getString(ThemeManager.labelRes(ThemeManager.mode(this)))
+        updateWorkspaceSummary()
         // Keep the loaded model on standalone thresholds while Model Manager is
         // foregrounded in full-screen, or co-resident when in split/multi-window.
         val multiWindow = Build.VERSION.SDK_INT >= Build.VERSION_CODES.N && isInMultiWindowMode
@@ -2880,6 +2923,7 @@ class ModelManagerActivity : AppCompatActivity() {
         GRAPHICS(R.id.btn_debug_cat_params),
         PERFORMANCE(R.id.btn_debug_cat_voice),
         PHONE_CONTROL(R.id.btn_debug_cat_image),
+        PLUGINS(R.id.btn_debug_cat_plugins),
         DIAGNOSTICS(R.id.btn_debug_cat_performance),
         ABOUT(R.id.btn_debug_cat_diagnostics);
 

@@ -98,4 +98,26 @@
     <string name="agent_tools_system_desc">默认关闭。启用 calendar_reminder、clipboard_share、app_control、device_control 四个聚合工具；部分动作需要系统权限。</string>
     <string name="agent_tools_limits_title">工具调用额度限制</string>
     <string name="agent_tools_limits_desc">开启：每轮 3 轮 / 每轮 3 个 / 45 秒。关闭：放宽到 12 轮 / 每轮 12 个 / 5 分钟。</string>
+    <string name="agent_tools_custom_plugins_title">自定义插件</string>
+    <string name="agent_tools_custom_plugins_desc">选择 JSON 文件，可同时包含 HTTP 插件和本地 JS 插件。</string>
+    <string name="agent_tools_image_search_title">图片搜索</string>
+    <string name="agent_tools_image_search_desc">联网搜索图片并把结果发送到聊天；默认关闭。</string>
+    <string name="agent_tools_js_plugins_title">自定义 JS 插件</string>
+    <string name="agent_tools_js_plugins_desc">本地 JavaScript 工具（Rhino）。代码函数体接收 input 并返回结果。</string>
+    <string name="agent_tools_plugins_imported">已导入 %1$d 个插件</string>
+    <string name="agent_tools_plugins_import_failed">插件文件导入失败</string>
+    <string name="agent_tools_file_tools_title">文件工具（实验）</string>
+    <string name="agent_tools_file_tools_desc">默认关闭。允许 Agent 在应用工作区内列目录、读写文件和创建文件夹。实验性功能；写入需要确认。</string>
+    <string name="workspace_location_title">工作区位置</string>
+    <string name="workspace_location_desc">选择文件工具使用的工作区文件夹。</string>
+    <string name="workspace_location_default">默认工作区</string>
+    <string name="workspace_mode_title">文件权限模式</string>
+    <string name="workspace_mode_workspace">工作区内修改</string>
+    <string name="workspace_mode_full">完全权限</string>
+    <string name="workspace_full_permission_hint">完全权限需要 Android 所有文件访问权限。</string>
+    <string name="workspace_path_title">选择工作区路径</string>
+    <string name="workspace_path_reset">恢复默认</string>
+    <string name="agent_tools_unrestricted_title">无限制模式</string>
+    <string name="agent_tools_unrestricted_desc">默认关闭。开启后模型调用工具不再弹出确认。风险很高，仅用于可信任务。</string>
+    <string name="agent_tools_unrestricted_enabled">无限制模式已开启：工具调用将不再询问确认。</string>
 </resources>

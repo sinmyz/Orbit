@@ -29,11 +29,12 @@ class AboutActivity : AppCompatActivity() {
                 @Suppress("DEPRECATION")
                 info.versionCode.toLong()
             }
-            findViewById<TextView>(R.id.tv_about_version).text = getString(
-                R.string.about_version,
-                info.versionName.orEmpty(),
-                code,
-            )
+            findViewById<TextView>(R.id.tv_about_version).text =
+                getString(
+                    R.string.about_version,
+                    info.versionName.orEmpty(),
+                    code,
+                ) + " · " + getString(R.string.about_mobiinfer_version)
         }
 
         findViewById<TextView>(R.id.tv_about_user_link).setOnClickListener {

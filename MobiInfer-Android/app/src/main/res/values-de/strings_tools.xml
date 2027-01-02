@@ -98,4 +98,26 @@
     <string name="agent_tools_system_desc">Standardmäßig aus. Aktiviert die vier aggregierten Werkzeuge calendar_reminder, clipboard_share, app_control und device_control. Einige Aktionen benötigen Systemberechtigungen.</string>
     <string name="agent_tools_limits_title">Werkzeug-Aufrufquote</string>
     <string name="agent_tools_limits_desc">Ein: 3 Runden / 3 Aufrufe je Runde / 45 Sekunden. Aus: erweitert auf 12 Runden / 12 Aufrufe / 5 Minuten.</string>
+    <string name="agent_tools_custom_plugins_title">Eigene Plugins</string>
+    <string name="agent_tools_custom_plugins_desc">JSON-Datei mit HTTP- und lokalen JS-Plugins auswählen.</string>
+    <string name="agent_tools_image_search_title">Bildsuche</string>
+    <string name="agent_tools_image_search_desc">Bilder im Web suchen und in den Chat senden; standardmäßig aus.</string>
+    <string name="agent_tools_js_plugins_title">Eigene JS-Plugins</string>
+    <string name="agent_tools_js_plugins_desc">Lokale JavaScript-Werkzeuge (Rhino). Der Code erhält input und gibt einen Wert zurück.</string>
+    <string name="agent_tools_plugins_imported">%1$d Plugins importiert</string>
+    <string name="agent_tools_plugins_import_failed">Plugin-Datei konnte nicht importiert werden</string>
+    <string name="agent_tools_file_tools_title">Dateiwerkzeuge (experimentell)</string>
+    <string name="agent_tools_file_tools_desc">Standardmäßig aus. Der Agent darf im App-Arbeitsbereich Dateien auflisten/lesen/schreiben und Ordner erstellen. Experimentell; Schreibzugriffe brauchen Bestätigung.</string>
+    <string name="workspace_location_title">Arbeitsbereich</string>
+    <string name="workspace_location_desc">Ordner für Dateiwerkzeuge auswählen.</string>
+    <string name="workspace_location_default">Standard-Arbeitsbereich</string>
+    <string name="workspace_mode_title">Dateiberechtigungsmodus</string>
+    <string name="workspace_mode_workspace">Nur Arbeitsbereich</string>
+    <string name="workspace_mode_full">Vollzugriff</string>
+    <string name="workspace_full_permission_hint">Vollzugriff benötigt Android-Zugriff auf alle Dateien.</string>
+    <string name="workspace_path_title">Arbeitsbereich wählen</string>
+    <string name="workspace_path_reset">Zurücksetzen</string>
+    <string name="agent_tools_unrestricted_title">Uneingeschränkter Modus</string>
+    <string name="agent_tools_unrestricted_desc">Standardmäßig aus. Werkzeugaufrufe ohne Bestätigung. Hohes Risiko; nur für vertrauenswürdige Aufgaben.</string>
+    <string name="agent_tools_unrestricted_enabled">Uneingeschränkter Modus aktiv: Werkzeugaufrufe fragen nicht mehr nach.</string>
 </resources>

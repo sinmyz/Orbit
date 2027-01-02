@@ -1,4 +1,5 @@
 package com.mobiinfer.demo
+import com.google.android.material.button.MaterialButtonToggleGroup
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 
 import android.Manifest
@@ -11,6 +12,8 @@ import android.content.res.ColorStateList
 import android.content.res.Configuration
 import android.net.Uri
 import android.os.Build
+import android.os.Environment
+import android.provider.Settings
 import android.os.Bundle
 import android.os.SystemClock
 import android.text.Editable
@@ -319,6 +322,9 @@ class MainActivity : AppCompatActivity() {
         AgentToolsCoordinator(
             activity = this,
             engineProvider = { if (::engine.isInitialized) engine else null },
+            onToolImage = { path, query ->
+                runOnUiThread { appendSearchedImage(path, query) }
+            },
         )
     }
     private val agentToolsCoordinator: AgentToolsCoordinator by agentToolsCoordinatorDelegate
@@ -1545,6 +1551,22 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private fun appendSearchedImage(path: String, query: String) {
+        if (isDestroyed || isFinishing) return
+        val id = messageIdCounter++
+        messages.add(
+            ChatMessage.ImageResult(
+                id = id,
+                prompt = query,
+                pngPath = path,
+                paramsText = "图片搜索",
+                isGenerating = false,
+                requestedByModel = true,
+            )
+        )
+        chatAdapter.submitList(messages.toList()) { scrollToBottom() }
+    }
+
     private fun openModelPage() {
         navigatingInternalActivity = true
         startActivity(
@@ -1608,6 +1630,70 @@ class MainActivity : AppCompatActivity() {
         image.alpha = if (imageAvailable) 1f else 0.38f
         file.setOnClickListener { sheet.dismiss(); btnDocument.performClick() }
         image.setOnClickListener { sheet.dismiss(); btnImage.performClick() }
+        val depthContainer = content.findViewById<View>(R.id.thinking_depth_container)
+        val depthToggle = content.findViewById<MaterialButtonToggleGroup>(R.id.toggle_thinking_depth)
+        if (LlamaEngine.getSelectedModel(applicationContext).supportsThinking) {
+            depthContainer.isVisible = true
+            val depth = ThinkingDepthStore.get(this)
+            depthToggle.check(
+                when (depth) {
+                    ThinkingDepth.OFF -> R.id.btn_depth_off
+                    ThinkingDepth.LOW -> R.id.btn_depth_low
+                    ThinkingDepth.HIGH -> R.id.btn_depth_high
+                    ThinkingDepth.MAX -> R.id.btn_depth_max
+                }
+            )
+            depthToggle.addOnButtonCheckedListener { _, checkedId, checked ->
+                if (!checked) return@addOnButtonCheckedListener
+                val selected = when (checkedId) {
+                    R.id.btn_depth_off -> ThinkingDepth.OFF
+                    R.id.btn_depth_low -> ThinkingDepth.LOW
+                    R.id.btn_depth_high -> ThinkingDepth.HIGH
+                    else -> ThinkingDepth.MAX
+                }
+                ThinkingDepthStore.set(applicationContext, selected)
+                if (::engine.isInitialized) engine.setEnableThinking(selected != ThinkingDepth.OFF)
+                refreshThinkButton()
+                lifecycleScope.launch {
+                    if (::engine.isInitialized && engine.isReady) {
+                        modelSessionCoordinator.applyChatSystemPrompt()
+                    }
+                }
+            }
+        } else {
+            depthContainer.isVisible = false
+        }
+        val modeContainer = content.findViewById<View>(R.id.workspace_mode_container)
+        val modeToggle = content.findViewById<MaterialButtonToggleGroup>(R.id.toggle_workspace_mode)
+        val currentMode = WorkspaceStore.mode(applicationContext)
+        modeContainer.isVisible = true
+        modeToggle.check(
+            if (currentMode == FileAccessMode.FULL) R.id.btn_workspace_mode_full
+            else R.id.btn_workspace_mode_workspace
+        )
+        modeToggle.addOnButtonCheckedListener { _, checkedId, checked ->
+            if (!checked) return@addOnButtonCheckedListener
+            val mode = if (checkedId == R.id.btn_workspace_mode_full) {
+                FileAccessMode.FULL
+            } else {
+                FileAccessMode.WORKSPACE
+            }
+            WorkspaceStore.setMode(applicationContext, mode)
+            if (mode == FileAccessMode.FULL &&
+                android.os.Build.VERSION.SDK_INT >= 30 &&
+                !Environment.isExternalStorageManager()
+            ) {
+                Toast.makeText(this, R.string.workspace_full_permission_hint, Toast.LENGTH_LONG).show()
+                runCatching {
+                    startActivity(
+                        Intent(
+                            Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,
+                            Uri.parse("package:$packageName")
+                        )
+                    )
+                }
+            }
+        }
         sheet.setOnShowListener {
             sheet.findViewById<View>(com.google.android.material.R.id.design_bottom_sheet)
                 ?.setBackgroundColor(0)
@@ -1743,8 +1829,10 @@ class MainActivity : AppCompatActivity() {
         })
         btnThink.setOnClickListener {
             val next = !LlamaEngine.getEnableThinking(this)
+            ThinkingDepthStore.set(this, if (next) ThinkingDepth.HIGH else ThinkingDepth.OFF)
             engine.setEnableThinking(next)
             refreshThinkButton()
+            animateToggleButton(btnThink)
         }
         btnWebSearch.setOnClickListener {
             val next = !AgentToolsPrefsStore.load(this).webSearchEnabled
@@ -1756,6 +1844,7 @@ class MainActivity : AppCompatActivity() {
                 }
             }
             refreshWebSearchQuickButton()
+            animateToggleButton(btnWebSearch)
         }
         refreshWebSearchQuickButton()
         findViewById<View>(R.id.btn_language).setOnClickListener { showLanguagePicker() }
@@ -2746,6 +2835,17 @@ class MainActivity : AppCompatActivity() {
 
     private fun updateAiStatus(id: Long, status: String?) =
         promptExecutionCoordinator.updateAiStatus(id, status)
+
+    private fun animateToggleButton(view: View) {
+        view.animate().cancel()
+        view.animate()
+            .scaleX(1.10f).scaleY(1.10f)
+            .setDuration(90L)
+            .withEndAction {
+                view.animate().scaleX(1f).scaleY(1f).setDuration(140L).start()
+            }
+            .start()
+    }
 
     private fun refreshThinkButton() {
         val on = LlamaEngine.getEnableThinking(this)

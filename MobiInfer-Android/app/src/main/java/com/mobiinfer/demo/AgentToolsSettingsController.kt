@@ -13,6 +13,7 @@ import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.app.ActivityCompat
@@ -27,6 +28,7 @@ import com.mobiinfer.demo.tools.AgentToolsConfig
 import com.mobiinfer.demo.tools.AgentToolsPrefsStore
 import com.mobiinfer.demo.tools.AgentToolsRuntime
 import com.mobiinfer.demo.tools.CustomJsonHttpMethod
+import com.mobiinfer.demo.tools.PluginBundleStore
 import com.mobiinfer.demo.tools.LinuxShellTool
 import com.mobiinfer.demo.tools.McpClientManager
 import com.mobiinfer.demo.tools.McpProtocol
@@ -36,7 +38,9 @@ import com.mobiinfer.demo.tools.WebSearchProviderConfig
 import com.mobiinfer.demo.tools.WebSearchProviderType
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.util.UUID
 
 /** Return a complete form to bind, or null to keep the current unsaved edits. */
@@ -89,6 +93,28 @@ internal class AgentToolsSettingsController(
     private val engine: LlamaEngine,
 ) {
     private var currentConfig: AgentToolsConfig = AgentToolsConfig()
+    private val pluginFilePicker = activity.registerForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) {
+            activity.lifecycleScope.launch {
+                val result = withContext(Dispatchers.IO) {
+                    runCatching {
+                        val text = activity.contentResolver.openInputStream(uri)
+                            ?.bufferedReader()?.use { it.readText() }
+                            ?: error("无法读取文件")
+                        PluginBundleStore.import(activity.applicationContext, text)
+                    }
+                }
+                result.onSuccess { count ->
+                    Toast.makeText(activity, activity.getString(R.string.agent_tools_plugins_imported, count), Toast.LENGTH_SHORT).show()
+                    refresh()
+                }.onFailure {
+                    Toast.makeText(activity, R.string.agent_tools_plugins_import_failed, Toast.LENGTH_LONG).show()
+                }
+            }
+        }
+    }
     private val search = WebSearchSettingsSelection()
     private var updatingSwitches: Boolean = false
 
@@ -135,6 +161,35 @@ internal class AgentToolsSettingsController(
         toolLimitsSwitch.setOnCheckedChangeListener { _, enabled ->
             if (updatingSwitches) return@setOnCheckedChangeListener
             AgentToolsPrefsStore.setToolLimitsEnabled(activity.applicationContext, enabled)
+            refresh()
+        }
+
+        activity.findViewById<View>(R.id.btn_agent_custom_plugins).setOnClickListener {
+            try {
+                pluginFilePicker.launch(arrayOf("application/json", "text/plain", "application/octet-stream"))
+            } catch (_: RuntimeException) {
+                Toast.makeText(activity, R.string.agent_tools_plugins_import_failed, Toast.LENGTH_LONG).show()
+            }
+        }
+
+        activity.findViewById<MaterialSwitch>(R.id.switch_agent_image_search).setOnCheckedChangeListener { _, enabled ->
+            if (updatingSwitches) return@setOnCheckedChangeListener
+            AgentToolsPrefsStore.setImageSearchEnabled(activity.applicationContext, enabled)
+            refresh()
+        }
+
+        activity.findViewById<MaterialSwitch>(R.id.switch_agent_file_tools).setOnCheckedChangeListener { _, enabled ->
+            if (updatingSwitches) return@setOnCheckedChangeListener
+            AgentToolsPrefsStore.setFileToolsEnabled(activity.applicationContext, enabled)
+            refresh()
+        }
+
+        activity.findViewById<MaterialSwitch>(R.id.switch_agent_unrestricted).setOnCheckedChangeListener { _, enabled ->
+            if (updatingSwitches) return@setOnCheckedChangeListener
+            AgentToolsPrefsStore.setUnrestrictedToolsEnabled(activity.applicationContext, enabled)
+            if (enabled) {
+                Toast.makeText(activity, R.string.agent_tools_unrestricted_enabled, Toast.LENGTH_LONG).show()
+            }
             refresh()
         }
 
@@ -194,6 +249,12 @@ internal class AgentToolsSettingsController(
             currentConfig.systemToolsEnabled
         activity.findViewById<MaterialSwitch>(R.id.switch_agent_tool_limits).isChecked =
             currentConfig.toolLimitsEnabled
+        activity.findViewById<MaterialSwitch>(R.id.switch_agent_image_search).isChecked =
+            currentConfig.imageSearchEnabled
+        activity.findViewById<MaterialSwitch>(R.id.switch_agent_file_tools).isChecked =
+            currentConfig.fileToolsEnabled
+        activity.findViewById<MaterialSwitch>(R.id.switch_agent_unrestricted).isChecked =
+            currentConfig.unrestrictedToolsEnabled
         activity.findViewById<MaterialSwitch>(R.id.switch_agent_web_fetch).isChecked =
             currentConfig.webFetchEnabled
         activity.findViewById<MaterialSwitch>(R.id.switch_agent_web_search).isChecked =

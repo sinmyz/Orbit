@@ -98,4 +98,26 @@
     <string name="agent_tools_system_desc">Off by default. Enables the four aggregate tools calendar_reminder, clipboard_share, app_control and device_control. Some actions need system permissions.</string>
     <string name="agent_tools_limits_title">Tool call quota</string>
     <string name="agent_tools_limits_desc">On: 3 rounds / 3 calls per round / 45 seconds per turn. Off: relaxed to 12 rounds / 12 calls / 5 minutes.</string>
+    <string name="agent_tools_custom_plugins_title">Custom plugins</string>
+    <string name="agent_tools_custom_plugins_desc">Pick a JSON file containing HTTP and/or local JS plugins.</string>
+    <string name="agent_tools_image_search_title">Image search</string>
+    <string name="agent_tools_image_search_desc">Search the web for images and send results to the chat. Default off.</string>
+    <string name="agent_tools_js_plugins_title">Custom JS plugins</string>
+    <string name="agent_tools_js_plugins_desc">Local JavaScript tools (Rhino). Each code body receives input and returns a value.</string>
+    <string name="agent_tools_plugins_imported">Plugins imported: %1$d</string>
+    <string name="agent_tools_plugins_import_failed">Plugin file import failed</string>
+    <string name="agent_tools_file_tools_title">File tools (experimental)</string>
+    <string name="agent_tools_file_tools_desc">Default off. Lets the Agent list/read/write files and create folders inside the app workspace. Experimental; writes require confirmation.</string>
+    <string name="workspace_location_title">Workspace location</string>
+    <string name="workspace_location_desc">Choose the workspace folder used by file tools.</string>
+    <string name="workspace_location_default">Default workspace</string>
+    <string name="workspace_mode_title">File permission mode</string>
+    <string name="workspace_mode_workspace">Workspace only</string>
+    <string name="workspace_mode_full">Full access</string>
+    <string name="workspace_full_permission_hint">Full access needs Android All files access permission.</string>
+    <string name="workspace_path_title">Choose workspace path</string>
+    <string name="workspace_path_reset">Reset</string>
+    <string name="agent_tools_unrestricted_title">Unrestricted mode</string>
+    <string name="agent_tools_unrestricted_desc">Off by default. Tool calls execute without confirmation. High risk; only use for trusted tasks.</string>
+    <string name="agent_tools_unrestricted_enabled">Unrestricted mode enabled: tool calls will not ask for confirmation.</string>
 </resources>

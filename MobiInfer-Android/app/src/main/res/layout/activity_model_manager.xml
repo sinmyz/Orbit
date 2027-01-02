@@ -294,6 +294,23 @@
                         app:strokeWidth="0dp" />
 
                     <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btn_debug_cat_plugins"
+                        style="@style/Widget.Material3.Button.OutlinedButton"
+                        android:layout_width="wrap_content"
+                        android:layout_height="40dp"
+                        android:insetLeft="0dp"
+                        android:insetTop="0dp"
+                        android:insetRight="0dp"
+                        android:insetBottom="0dp"
+                        android:minWidth="0dp"
+                        android:paddingHorizontal="12dp"
+                        android:text="@string/debug_category_plugins"
+                        android:textAllCaps="false"
+                        android:textSize="12sp"
+                        app:cornerRadius="9dp"
+                        app:strokeWidth="0dp" />
+
+                    <com.google.android.material.button.MaterialButton
                         android:id="@+id/btn_debug_cat_performance"
                         style="@style/Widget.Material3.Button.OutlinedButton"
                         android:layout_width="wrap_content"
@@ -1672,6 +1689,105 @@
                             app:iconGravity="end"
                             app:iconSize="18dp"
                             app:iconTint="@color/settings_text_secondary" />
+
+                        <LinearLayout
+                            android:id="@+id/settings_workspace_location"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:background="?attr/selectableItemBackground"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:gravity="center_vertical"
+                            android:minHeight="54dp"
+                            android:orientation="horizontal"
+                            android:paddingHorizontal="16dp"
+                            android:paddingVertical="10dp"
+                            android:visibility="gone">
+
+                            <LinearLayout
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:orientation="vertical">
+
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:fontFamily="sans-serif-medium"
+                                    android:text="@string/workspace_location_title"
+                                    android:textColor="@color/settings_text_primary"
+                                    android:textSize="14.5sp" />
+
+                                <TextView
+                                    android:id="@+id/tv_settings_workspace_path"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="2dp"
+                                    android:ellipsize="middle"
+                                    android:maxLines="1"
+                                    android:text="@string/workspace_location_default"
+                                    android:textColor="@color/settings_text_secondary"
+                                    android:textSize="11.5sp" />
+                            </LinearLayout>
+
+                            <ImageView
+                                android:layout_width="18dp"
+                                android:layout_height="18dp"
+                                android:layout_marginStart="6dp"
+                                android:importantForAccessibility="no"
+                                android:src="@drawable/ic_chevron_right"
+                                app:tint="@color/settings_text_secondary" />
+                        </LinearLayout>
+
+                        <View
+                            android:id="@+id/div_workspace"
+                            android:layout_width="match_parent"
+                            android:layout_height="1dp"
+                            android:layout_marginHorizontal="16dp"
+                            android:background="@color/settings_divider"
+                            android:visibility="gone" />
+
+                        <LinearLayout
+                            android:id="@+id/row_agent_unrestricted"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal"
+                            android:paddingHorizontal="16dp"
+                            android:paddingVertical="10dp"
+                            android:visibility="gone">
+
+                            <LinearLayout
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:orientation="vertical">
+
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:fontFamily="sans-serif-medium"
+                                    android:text="@string/agent_tools_unrestricted_title"
+                                    android:textColor="@color/settings_text_primary"
+                                    android:textSize="13.5sp" />
+
+                                <TextView
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="2dp"
+                                    android:text="@string/agent_tools_unrestricted_desc"
+                                    android:textColor="@color/settings_text_secondary"
+                                    android:textSize="12sp" />
+                            </LinearLayout>
+
+                            <com.google.android.material.materialswitch.MaterialSwitch
+                                android:id="@+id/switch_agent_unrestricted"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:contentDescription="@string/agent_tools_unrestricted_title"
+                                android:minHeight="@dimen/mobi_touch_target"
+                                android:minWidth="@dimen/mobi_touch_target" />
+                        </LinearLayout>
 
                         <!-- Row 3.2: Elastic Memory Resize -->
                         <!-- Row 3.3: Manual Memory Budget (collapsed when Elastic is ON) -->

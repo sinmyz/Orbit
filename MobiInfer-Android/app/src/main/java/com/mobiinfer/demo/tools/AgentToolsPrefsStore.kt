@@ -93,19 +93,24 @@ data class AgentToolsConfig(
     val askUserEnabled: Boolean = false,
     val systemToolsEnabled: Boolean = false,
     val toolLimitsEnabled: Boolean = true,
+    val imageSearchEnabled: Boolean = false,
+    val fileToolsEnabled: Boolean = false,
+    val unrestrictedToolsEnabled: Boolean = false,
 ) {
     val enabledMcpServers: List<StoredMcpServer>
         get() = mcpServers.filter { it.enabled }
 
     val hasAnyEnabledTool: Boolean
         get() = webFetchEnabled || webSearchEnabled || askUserEnabled || systemToolsEnabled ||
-            enabledMcpServers.isNotEmpty()
+            imageSearchEnabled || fileToolsEnabled || enabledMcpServers.isNotEmpty()
 
     val enabledFeatureCount: Int
         get() = (if (webFetchEnabled) 1 else 0) +
             (if (webSearchEnabled) 1 else 0) +
             (if (askUserEnabled) 1 else 0) +
             (if (systemToolsEnabled) 1 else 0) +
+            (if (imageSearchEnabled) 1 else 0) +
+            (if (fileToolsEnabled) 1 else 0) +
             enabledMcpServers.size
 
     fun effectiveWebSearchEndpoint(): String {
@@ -134,6 +139,8 @@ data class AgentToolsConfig(
         sb.append(";ask=").append(askUserEnabled)
         sb.append(";sys=").append(systemToolsEnabled)
         sb.append(";lim=").append(toolLimitsEnabled)
+        sb.append(";img=").append(imageSearchEnabled)
+        sb.append(";file=").append(fileToolsEnabled)
         if (webSearchEnabled) {
             sb.append(':').append(webSearchProvider.wireName)
         }
@@ -193,6 +200,9 @@ object AgentToolsPrefsStore {
     const val KEY_ASK_USER_ENABLED: String = "ask_user_enabled"
     const val KEY_SYSTEM_TOOLS_ENABLED: String = "system_tools_enabled"
     const val KEY_TOOL_LIMITS_ENABLED: String = "tool_limits_enabled"
+    const val KEY_IMAGE_SEARCH_ENABLED: String = "image_search_enabled"
+    const val KEY_FILE_TOOLS_ENABLED: String = "file_tools_enabled"
+    const val KEY_UNRESTRICTED_TOOLS_ENABLED: String = "unrestricted_tools_enabled"
     const val KEY_WEB_SEARCH_PROVIDER: String = "web_search_provider"
     const val KEY_WEB_SEARCH_ENDPOINT: String = "web_search_endpoint"
     const val KEY_WEB_SEARCH_API_KEY: String = "web_search_api_key"
@@ -233,6 +243,9 @@ object AgentToolsPrefsStore {
             askUserEnabled = preferences.getBoolean(KEY_ASK_USER_ENABLED, false),
             systemToolsEnabled = preferences.getBoolean(KEY_SYSTEM_TOOLS_ENABLED, false),
             toolLimitsEnabled = preferences.getBoolean(KEY_TOOL_LIMITS_ENABLED, true),
+            imageSearchEnabled = preferences.getBoolean(KEY_IMAGE_SEARCH_ENABLED, false),
+            fileToolsEnabled = preferences.getBoolean(KEY_FILE_TOOLS_ENABLED, false),
+            unrestrictedToolsEnabled = preferences.getBoolean(KEY_UNRESTRICTED_TOOLS_ENABLED, false),
             webSearchProvider = provider,
             webSearchEndpoint = search.endpointUrl,
             webSearchApiKey = search.apiKey.orEmpty(),
@@ -251,6 +264,9 @@ object AgentToolsPrefsStore {
             .putBoolean(KEY_ASK_USER_ENABLED, config.askUserEnabled)
             .putBoolean(KEY_SYSTEM_TOOLS_ENABLED, config.systemToolsEnabled)
             .putBoolean(KEY_TOOL_LIMITS_ENABLED, config.toolLimitsEnabled)
+            .putBoolean(KEY_IMAGE_SEARCH_ENABLED, config.imageSearchEnabled)
+            .putBoolean(KEY_FILE_TOOLS_ENABLED, config.fileToolsEnabled)
+            .putBoolean(KEY_UNRESTRICTED_TOOLS_ENABLED, config.unrestrictedToolsEnabled)
             .putWebSearchSettings(preferences, config.toWebSearchProviderConfig())
             .putString(KEY_MCP_SERVERS_JSON, serializeMcpServersJson(config.mcpServers))
             .apply()
@@ -271,6 +287,15 @@ object AgentToolsPrefsStore {
 
     fun setToolLimitsEnabled(context: Context, enabled: Boolean) =
         prefs(context).edit().putBoolean(KEY_TOOL_LIMITS_ENABLED, enabled).apply()
+
+    fun setImageSearchEnabled(context: Context, enabled: Boolean) =
+        prefs(context).edit().putBoolean(KEY_IMAGE_SEARCH_ENABLED, enabled).apply()
+
+    fun setFileToolsEnabled(context: Context, enabled: Boolean) =
+        prefs(context).edit().putBoolean(KEY_FILE_TOOLS_ENABLED, enabled).apply()
+
+    fun setUnrestrictedToolsEnabled(context: Context, enabled: Boolean) =
+        prefs(context).edit().putBoolean(KEY_UNRESTRICTED_TOOLS_ENABLED, enabled).apply()
 
     fun setWebSearchEnabled(context: Context, enabled: Boolean) =
         setWebSearchEnabled(prefs(context), enabled)

@@ -142,3 +142,48 @@ written by the app; native inference remains the pinned upstream engine.
 ## Orbit 0.3.1
 
 - Chat canvas, top bar and input area background set to pure white.
+
+## Orbit 0.4.0
+
+- Fixed calendar ISO dates without seconds and reject unparseable times.
+- Parallelized consent-free multi-tool rounds; image/device read-only tools auto-allow.
+- Added image_search (Wikimedia Commons) that sends found images into chat.
+- Added custom HTTP plugin tools with JSON editor.
+- Added device_status tool.
+
+## Orbit 0.4.1
+
+- Added explicit Image search switch and device_status/image_search tools.
+- Added Thinking depth selector (Off/Low/High/Max) in the plus sheet.
+- Custom HTTP plugin editor remains under Agent Tools.
+
+## Orbit 0.5.0
+
+- Added a Plugins settings category between Phone Control and Diagnostics.
+- Moved Agent Tools and Linux Terminal into Plugins.
+- Added local JavaScript plugin tools via Rhino (JSON code editor); tool-level, not DSH Go native UI plugins.
+- Image search timeouts shortened and downloads parallelized.
+
+## Orbit 0.5.1
+
+- Image search now tries Bing image search first, falls back to Wikimedia Commons, and uses shorter timeouts.
+- About page appends the upstream MobiInfer version v0.5.16.1.
+
+## Orbit 0.5.2
+
+- Merged HTTP/JS plugin editors into one Custom Plugins button with JSON file import.
+- About page appends 基于MobiInfer（v0.5.16.1）.
+
+## Orbit 0.5.3
+
+- Added experimental File Tools (default off): workspace list/read/write/append/mkdir/delete.
+
+## Orbit 0.5.4
+
+- Added workspace path setting in Plugins and FULL/WORKSPACE file permission mode in More.
+- Full mode requests Android All files access.
+- Larger thinking/web-search icons and toggle scale animation.
+
+## Orbit 0.5.6
+
+- Added an opt-in Unrestricted mode in the Plugins page: tool calls skip interactive confirmations.

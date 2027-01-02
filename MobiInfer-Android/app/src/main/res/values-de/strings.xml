@@ -1219,4 +1219,11 @@
     <string name="theme_pick_color">Designfarbe wählen</string>
     <string name="theme_unavailable">Dynamische Farben sind auf dieser Android-Version nicht verfügbar.</string>
     <string name="theme_mode_system">Systemstandard</string>
+    <string name="thinking_depth_title">Denktiefe</string>
+    <string name="thinking_depth_off">Aus</string>
+    <string name="thinking_depth_low">Niedrig</string>
+    <string name="thinking_depth_high">Hoch</string>
+    <string name="thinking_depth_max">Maximal</string>
+    <string name="debug_category_plugins">Plugins</string>
+    <string name="about_mobiinfer_version">Basierend auf MobiInfer (v0.5.16.1)</string>
 </resources>

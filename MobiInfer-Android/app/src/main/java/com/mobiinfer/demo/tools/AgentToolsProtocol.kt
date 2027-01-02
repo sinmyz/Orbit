@@ -95,9 +95,14 @@ object AgentToolsProtocol {
         contextLength: Int = 0,
         askUserEnabled: Boolean = false,
         systemToolsEnabled: Boolean = false,
+        customPlugins: List<CustomPlugin> = emptyList(),
+        imageSearchEnabled: Boolean = false,
+        jsPlugins: List<JsPlugin> = emptyList(),
+        fileToolsEnabled: Boolean = false,
     ): String? = selectToolSchemas(
         imageToolEnabled, webFetchEnabled, webSearchEnabled, mcpTools,
         linuxShellEnabled, peerAgentEnabled, contextLength, askUserEnabled, systemToolsEnabled,
+        customPlugins, imageSearchEnabled, jsPlugins, fileToolsEnabled,
     ).json
 
     internal fun selectToolSchemas(
@@ -110,6 +115,10 @@ object AgentToolsProtocol {
         contextLength: Int,
         askUserEnabled: Boolean = false,
         systemToolsEnabled: Boolean = false,
+        customPlugins: List<CustomPlugin> = emptyList(),
+        imageSearchEnabled: Boolean = false,
+        jsPlugins: List<JsPlugin> = emptyList(),
+        fileToolsEnabled: Boolean = false,
     ): ToolSchemaSelection {
         val effectiveContextLength = contextLength.takeIf { it > 0 } ?: FALLBACK_CONTEXT_LENGTH
         val budgetTokens = minOf(effectiveContextLength / 4, MAX_SCHEMA_BUDGET_TOKENS)
@@ -141,7 +150,15 @@ object AgentToolsProtocol {
             addSchema(SystemTools.CLIPBOARD, clipboardShareSchemaJson())
             addSchema(SystemTools.APP_CONTROL, appControlSchemaJson())
             addSchema(SystemTools.DEVICE, deviceControlSchemaJson())
+            addSchema(SystemTools.IMAGE_SEARCH, imageSearchSchemaJson())
+            addSchema(SystemTools.DEVICE_STATUS, deviceStatusSchemaJson())
         }
+        if (imageSearchEnabled && !systemToolsEnabled) {
+            addSchema(SystemTools.IMAGE_SEARCH, imageSearchSchemaJson())
+        }
+        for (plugin in customPlugins) addSchema(plugin.toolName, customPluginSchemaJson(plugin))
+        for (plugin in jsPlugins) addSchema(plugin.toolName, jsPluginSchemaJson(plugin))
+        if (fileToolsEnabled) addSchema(FileManagerTool.NAME, fileManagerSchemaJson())
         for (tool in mcpTools.sortedBy { it.namespacedName }) {
             if (addSchema(tool.namespacedName, mcpToolSchemaJson(tool))) selectedMcpTools.add(tool)
         }
@@ -177,9 +194,15 @@ object AgentToolsProtocol {
         trustedPeers: List<Pair<String, String>> = emptyList(),
         askUserEnabled: Boolean = false,
         systemToolsEnabled: Boolean = false,
+        customPlugins: List<CustomPlugin> = emptyList(),
+        imageSearchEnabled: Boolean = false,
+        jsPlugins: List<JsPlugin> = emptyList(),
+        fileToolsEnabled: Boolean = false,
     ): String {
         val hasAgentTools = webFetchEnabled || webSearchEnabled || linuxShellEnabled ||
-            peerAgentEnabled || askUserEnabled || systemToolsEnabled || mcpTools.isNotEmpty()
+            peerAgentEnabled || askUserEnabled || systemToolsEnabled || imageSearchEnabled ||
+            mcpTools.isNotEmpty() || customPlugins.isNotEmpty() || jsPlugins.isNotEmpty() ||
+            fileToolsEnabled
         if (!hasAgentTools) {
             return basePrompt
         }
@@ -194,6 +217,10 @@ object AgentToolsProtocol {
             trustedPeers = trustedPeers,
             askUserEnabled = askUserEnabled,
             systemToolsEnabled = systemToolsEnabled,
+            customPlugins = customPlugins,
+            imageSearchEnabled = imageSearchEnabled,
+            jsPlugins = jsPlugins,
+            fileToolsEnabled = fileToolsEnabled,
         )
         return "$root\n\n$section"
     }
@@ -218,8 +245,12 @@ object AgentToolsProtocol {
         trustedPeers: List<Pair<String, String>> = emptyList(),
         askUserEnabled: Boolean = false,
         systemToolsEnabled: Boolean = false,
+        customPlugins: List<CustomPlugin> = emptyList(),
+        imageSearchEnabled: Boolean = false,
+        jsPlugins: List<JsPlugin> = emptyList(),
+        fileToolsEnabled: Boolean = false,
     ): String = buildString {
-        val names = ArrayList<String>(8 + mcpTools.size)
+        val names = ArrayList<String>(8 + customPlugins.size + mcpTools.size)
         if (webFetchEnabled) names.add(WebFetchTool.TOOL_NAME)
         if (webSearchEnabled) names.add(WebSearchTool.TOOL_NAME)
         if (linuxShellEnabled) names.add(LinuxShellTool.NAME)
@@ -230,7 +261,13 @@ object AgentToolsProtocol {
             names.add(SystemTools.CLIPBOARD)
             names.add(SystemTools.APP_CONTROL)
             names.add(SystemTools.DEVICE)
+            names.add(SystemTools.IMAGE_SEARCH)
+            names.add(SystemTools.DEVICE_STATUS)
         }
+        if (imageSearchEnabled && !systemToolsEnabled) names.add(SystemTools.IMAGE_SEARCH)
+        for (plugin in customPlugins) names.add(plugin.toolName)
+        for (plugin in jsPlugins) names.add(plugin.toolName)
+        if (fileToolsEnabled) names.add(FileManagerTool.NAME)
         for (tool in mcpTools) names.add(tool.namespacedName)
         append("Tools (")
         append(names.joinToString(", "))
@@ -250,8 +287,41 @@ object AgentToolsProtocol {
     fun appControlSchemaJson(): String =
         """{"type":"function","function":{"name":"${SystemTools.APP_CONTROL}","description":"Open apps or URLs, control media, or set volume.","parameters":{"type":"object","properties":{"action":{"type":"string","enum":["open_app","open_url","media_control","set_volume"]},"app":{"type":"string"},"package":{"type":"string"},"url":{"type":"string"},"media_action":{"type":"string","enum":["play","pause","toggle","next","previous","stop"]},"volume":{"type":"integer","minimum":0,"maximum":100}},"required":["action"]}}}"""
 
+    fun imageSearchSchemaJson(): String =
+        """{"type":"function","function":{"name":"${SystemTools.IMAGE_SEARCH}","description":"Search the web for images and send them to the user.","parameters":{"type":"object","properties":{"query":{"type":"string"},"count":{"type":"integer","minimum":1,"maximum":4}},"required":["query"]}}}"""
+
     fun deviceControlSchemaJson(): String =
         """{"type":"function","function":{"name":"${SystemTools.DEVICE}","description":"Control the flashlight or create a note.","parameters":{"type":"object","properties":{"action":{"type":"string","enum":["toggle_flashlight","take_note"]},"title":{"type":"string"},"text":{"type":"string"}},"required":["action"]}}}"""
+
+    fun deviceStatusSchemaJson(): String =
+        """{"type":"function","function":{"name":"${SystemTools.DEVICE_STATUS}","description":"Read battery, network, storage, memory, time and volume status.","parameters":{"type":"object","properties":{"action":{"type":"string","enum":["summary","battery","network","storage","memory","time","volume"]}},"required":["action"]}}}"""
+
+    fun customPluginSchemaJson(plugin: CustomPlugin): String {
+        val sb = StringBuilder(256)
+        sb.append("{\"type\":\"function\",\"function\":{\"name\":")
+        ConfigurableWebSearchProvider.appendJsonString(sb, plugin.toolName)
+        sb.append(",\"description\":")
+        ConfigurableWebSearchProvider.appendJsonString(sb, plugin.description)
+        sb.append(",\"parameters\":{\"type\":\"object\",\"properties\":")
+        sb.append("{\"query\":{\"type\":\"string\",\"description\":\"Input passed to the plugin\"}}")
+        sb.append(",\"required\":[\"query\"]}}}")
+        return sb.toString()
+    }
+
+    fun jsPluginSchemaJson(plugin: JsPlugin): String {
+        val sb = StringBuilder(256)
+        sb.append("{\"type\":\"function\",\"function\":{\"name\":")
+        ConfigurableWebSearchProvider.appendJsonString(sb, plugin.toolName)
+        sb.append(",\"description\":")
+        ConfigurableWebSearchProvider.appendJsonString(sb, plugin.description)
+        sb.append(",\"parameters\":{\"type\":\"object\",\"properties\":")
+        sb.append("{\"input\":{\"type\":\"string\",\"description\":\"Input passed to the JS plugin\"}}")
+        sb.append(",\"required\":[\"input\"]}}}")
+        return sb.toString()
+    }
+
+    fun fileManagerSchemaJson(): String =
+        """{"type":"function","function":{"name":"${FileManagerTool.NAME}","description":"Experimental workspace file manager: list/read/write/append/mkdir/delete.","parameters":{"type":"object","properties":{"action":{"type":"string","enum":["list","read","write","append","mkdir","delete"]},"path":{"type":"string"},"content":{"type":"string"}},"required":["action"]}}}"""
 
     fun askUserToolSchemaJson(): String =
         """{"type":"function","function":{"name":"${AskUserTool.NAME}",""" +

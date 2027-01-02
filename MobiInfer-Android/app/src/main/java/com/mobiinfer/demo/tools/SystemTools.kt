@@ -16,6 +16,9 @@ import android.view.KeyEvent
 import androidx.core.content.ContextCompat
 import com.mobiinfer.demo.LocalServerChatClient
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
 import java.util.Locale
 
@@ -25,12 +28,19 @@ object SystemTools {
     const val CLIPBOARD = "clipboard_share"
     const val APP_CONTROL = "app_control"
     const val DEVICE = "device_control"
+    const val IMAGE_SEARCH = "image_search"
+    const val DEVICE_STATUS = "device_status"
 
-    fun handlers(context: Context): List<ToolHandler> = listOf(
+    fun handlers(
+        context: Context,
+        onImage: (path: String, query: String) -> Unit = { _, _ -> },
+    ): List<ToolHandler> = listOf(
         CalendarReminderTool(context),
         ClipboardShareTool(context),
         AppControlTool(context),
         DeviceControlTool(context),
+        ImageSearchTool(context, onImage),
+        DeviceStatusTool(context),
     )
 
     internal fun parse(request: ToolCallRequest): Map<*, *>? =
@@ -75,9 +85,13 @@ object SystemTools {
         }
         val text = raw as? String ?: return null
         val patterns = listOf(
+            "yyyy-MM-dd'T'HH:mm:ss.SSSXXX",
             "yyyy-MM-dd'T'HH:mm:ssXXX",
             "yyyy-MM-dd'T'HH:mm:ss'Z'",
+            "yyyy-MM-dd'T'HH:mm:ss.SSS",
             "yyyy-MM-dd'T'HH:mm:ss",
+            "yyyy-MM-dd'T'HH:mm",
+            "yyyy-MM-dd HH:mm:ss",
             "yyyy-MM-dd HH:mm",
             "yyyy-MM-dd",
         )
@@ -86,6 +100,11 @@ object SystemTools {
         }
         for (pattern in patterns) {
             parser.applyPattern(pattern)
+            parser.timeZone = if (text.endsWith("Z", ignoreCase = true)) {
+                java.util.TimeZone.getTimeZone("UTC")
+            } else {
+                java.util.TimeZone.getDefault()
+            }
             val parsed = runCatching { parser.parse(text) }.getOrNull()
             if (parsed != null) return parsed.time
         }
@@ -103,7 +122,7 @@ object SystemTools {
             LocalServerChatClient.MinimalJson.parse(argumentsJson) as? Map<*, *>
         }.getOrNull()
         val tool = (args?.get("action") as? String)?.trim()?.lowercase(Locale.ROOT)
-        return if (tool == "query_events" || tool == "read_clipboard") {
+        return if (args?.get("query") != null || tool == "query_events" || tool == "read_clipboard") {
             McpToolClassifier.ToolRisk.READ_ONLY
         } else {
             McpToolClassifier.ToolRisk.MUTATING_OR_SENSITIVE
@@ -142,6 +161,12 @@ private class CalendarReminderTool(private val context: Context) : ToolHandler {
             }
             "create_event" -> {
                 val title = SystemTools.text(args, "title") ?: "Orbit"
+                if (args?.containsKey("begin") == true && SystemTools.timeMillis(args, "begin") == null) {
+                    return SystemTools.fail(request, "begin 时间无法解析；请使用 epoch 毫秒或 ISO 日期（如 2027-01-03T09:00）。")
+                }
+                if (args?.containsKey("end") == true && SystemTools.timeMillis(args, "end") == null) {
+                    return SystemTools.fail(request, "end 时间无法解析；请使用 epoch 毫秒或 ISO 日期。")
+                }
                 val explicitBegin = SystemTools.timeMillis(args, "begin")
                 val explicitEnd = SystemTools.timeMillis(args, "end")
                 val begin = explicitBegin ?: (System.currentTimeMillis() + 60L * 60 * 1000)
@@ -359,5 +384,189 @@ private class DeviceControlTool(private val context: Context) : ToolHandler {
             }
             else -> SystemTools.fail(request, "不支持的 action：$action")
         }
+    }
+}
+
+
+private class ImageSearchTool(
+    private val context: Context,
+    private val onImage: (String, String) -> Unit,
+) : ToolHandler {
+    override suspend fun execute(request: ToolCallRequest, toolContext: ToolExecutionContext): ToolExecutionResult {
+        val args = SystemTools.parse(request)
+        val query = SystemTools.text(args, "query")
+            ?: return SystemTools.fail(request, "缺少 query。")
+        val count = (SystemTools.intValue(args, "count") ?: 1).coerceIn(1, 2)
+        return withContext(Dispatchers.IO) {
+            val urls = runCatching { searchImages(query, count) }.getOrElse {
+                return@withContext SystemTools.fail(request, "图片搜索失败：${it.javaClass.simpleName}")
+            }
+            if (urls.isEmpty()) return@withContext SystemTools.fail(request, "没有找到图片。")
+            val dir = java.io.File(context.filesDir, "searched-images").apply { mkdirs() }
+            val downloads = coroutineScope {
+                urls.mapIndexed { index, url ->
+                    async(Dispatchers.IO) {
+                        runCatching { download(url, dir, index) }.getOrNull()
+                    }
+                }.awaitAll()
+            }
+            var sent = 0
+            val errors = ArrayList<String>()
+            for (download in downloads) {
+                if (download != null) {
+                    onImage(download.absolutePath, query)
+                    sent++
+                } else {
+                    errors += "download"
+                }
+            }
+            if (sent == 0) {
+                SystemTools.fail(request, "图片下载失败。")
+            } else {
+                ToolExecutionResult(
+                    callId = request.callId,
+                    toolName = SystemTools.IMAGE_SEARCH,
+                    content = "已向用户发送 $sent 张图片（$query）。" +
+                        if (errors.isEmpty()) "" else " 有 ${errors.size} 张下载失败。",
+                    taintsTurn = true,
+                )
+            }
+        }
+    }
+
+    private fun searchImages(query: String, count: Int): List<String> {
+        val encoded = java.net.URLEncoder.encode(query, "UTF-8")
+        val bing = runCatching {
+            val html = httpGet(java.net.URL(
+                "https://www.bing.com/images/search?q=$encoded&form=HDRSC2&first=1"
+            )) ?: return@runCatching emptyList()
+            val pattern = Regex("murl(?:&quot;|\")\\s*:\\s*(?:&quot;|\")([^\"&]+)")
+            pattern.findAll(html).map { it.groupValues[1].replace("&amp;", "&") }
+                .filter { it.startsWith("http") }
+                .take(count)
+                .toList()
+        }.getOrDefault(emptyList())
+        if (bing.isNotEmpty()) return bing
+        return searchWikimedia(encoded, count)
+    }
+
+    private fun searchWikimedia(encoded: String, count: Int): List<String> {
+        val url = java.net.URL(
+            "https://commons.wikimedia.org/w/api.php?action=query&generator=search" +
+                "&gsrsearch=filetype:bitmap%20$encoded&gsrnamespace=6&gsrlimit=$count" +
+                "&prop=imageinfo&iiprop=url&iiurlwidth=1024&format=json"
+        )
+        val text = httpGet(url) ?: return emptyList()
+        val root = org.json.JSONObject(text)
+        val queryObj = root.optJSONObject("query") ?: return emptyList()
+        val pages = queryObj.optJSONObject("pages") ?: return emptyList()
+        val keys = pages.keys()
+        val out = ArrayList<String>()
+        while (keys.hasNext()) {
+            val page = pages.optJSONObject(keys.next()) ?: continue
+            val info = page.optJSONArray("imageinfo")?.optJSONObject(0) ?: continue
+            val imageUrl = info.optString("thumburl").ifBlank { info.optString("url") }
+            if (imageUrl.startsWith("http")) out += imageUrl
+        }
+        return out.take(count)
+    }
+
+    private fun httpGet(url: java.net.URL): String? {
+        val connection = (url.openConnection() as java.net.HttpURLConnection).apply {
+            connectTimeout = 5000
+            readTimeout = 12000
+            requestMethod = "GET"
+            setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 14)")
+        }
+        return try {
+            if (connection.responseCode !in 200..299) return null
+            connection.inputStream.bufferedReader().use { it.readText() }
+        } finally {
+            connection.disconnect()
+        }
+    }
+
+    private fun download(url: String, dir: java.io.File, index: Int): java.io.File {
+        val connection = (java.net.URL(url).openConnection() as java.net.HttpURLConnection).apply {
+            connectTimeout = 5000
+            readTimeout = 8000
+            requestMethod = "GET"
+            setRequestProperty("User-Agent", "Orbit/0.3.1 (Android; image search)")
+        }
+        try {
+            if (connection.responseCode !in 200..299) throw java.io.IOException("HTTP ${connection.responseCode}")
+            val type = connection.contentType.orEmpty().lowercase()
+            val ext = when {
+                type.contains("png") -> "png"
+                type.contains("webp") -> "webp"
+                else -> "jpg"
+            }
+            val out = java.io.File(dir, "search_${System.currentTimeMillis()}_$index.$ext")
+            connection.inputStream.use { input ->
+                out.outputStream().use { output -> input.copyTo(output) }
+            }
+            if (out.length() <= 0L) throw java.io.IOException("Empty image")
+            return out
+        } finally {
+            connection.disconnect()
+        }
+    }
+}
+
+
+private class DeviceStatusTool(private val context: Context) : ToolHandler {
+    override suspend fun execute(request: ToolCallRequest, toolContext: ToolExecutionContext): ToolExecutionResult {
+        val args = SystemTools.parse(request)
+        val action = SystemTools.text(args, "action") ?: "summary"
+        val lines = ArrayList<String>()
+        when (action.lowercase(Locale.ROOT)) {
+            "battery", "summary" -> {
+                val battery = context.getSystemService(Context.BATTERY_SERVICE) as? android.os.BatteryManager
+                val pct = battery?.getIntProperty(android.os.BatteryManager.BATTERY_PROPERTY_CAPACITY) ?: -1
+                if (pct >= 0) lines += "电量 $pct%"
+                lines += "充电状态：${if (battery?.isCharging == true) "充电中" else "未充电"}"
+            }
+            "network", "summary" -> {
+                val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? android.net.ConnectivityManager
+                val network = cm?.activeNetwork
+                val caps = network?.let { cm.getNetworkCapabilities(it) }
+                val type = when {
+                    caps?.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI) == true -> "Wi-Fi"
+                    caps?.hasTransport(android.net.NetworkCapabilities.TRANSPORT_CELLULAR) == true -> "蜂窝网络"
+                    caps?.hasTransport(android.net.NetworkCapabilities.TRANSPORT_ETHERNET) == true -> "以太网"
+                    caps?.hasTransport(android.net.NetworkCapabilities.TRANSPORT_VPN) == true -> "VPN"
+                    else -> "无网络"
+                }
+                lines += "网络：$type"
+            }
+            "storage", "summary" -> {
+                val stat = android.os.StatFs(context.filesDir.absolutePath)
+                val total = stat.totalBytes / (1024L * 1024 * 1024)
+                val free = stat.availableBytes / (1024L * 1024 * 1024)
+                lines += "应用存储：可用 ${free}GB / 总计 ${total}GB"
+            }
+            "memory", "summary" -> {
+                val am = context.getSystemService(Context.ACTIVITY_SERVICE) as? android.app.ActivityManager
+                val info = android.app.ActivityManager.MemoryInfo()
+                am?.getMemoryInfo(info)
+                val total = info.totalMem / (1024L * 1024 * 1024)
+                val avail = info.availMem / (1024L * 1024 * 1024)
+                lines += "内存：可用 ${avail}GB / 总计 ${total}GB"
+            }
+            "time", "summary" -> {
+                val fmt = java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss zzz", Locale.getDefault())
+                lines += "当前时间：${fmt.format(java.util.Date())}"
+            }
+            "volume", "summary" -> {
+                val audio = context.getSystemService(Context.AUDIO_SERVICE) as? android.media.AudioManager
+                if (audio != null) {
+                    val now = audio.getStreamVolume(android.media.AudioManager.STREAM_MUSIC)
+                    val max = audio.getStreamMaxVolume(android.media.AudioManager.STREAM_MUSIC)
+                    lines += "媒体音量：$now / $max"
+                }
+            }
+            else -> return SystemTools.fail(request, "不支持的 action：$action")
+        }
+        return SystemTools.ok(request, lines.joinToString("\n"))
     }
 }

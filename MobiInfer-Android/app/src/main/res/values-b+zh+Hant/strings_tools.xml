@@ -98,4 +98,26 @@
     <string name="agent_tools_system_desc">預設關閉。啟用 calendar_reminder、clipboard_share、app_control、device_control 四個聚合工具；部分動作需要系統權限。</string>
     <string name="agent_tools_limits_title">工具呼叫額度限制</string>
     <string name="agent_tools_limits_desc">開啟：每輪 3 輪 / 每輪 3 個 / 45 秒。關閉：放寬到 12 輪 / 每輪 12 個 / 5 分鐘。</string>
+    <string name="agent_tools_custom_plugins_title">自訂外掛</string>
+    <string name="agent_tools_custom_plugins_desc">選擇 JSON 檔案，可同時包含 HTTP 外掛和本機 JS 外掛。</string>
+    <string name="agent_tools_image_search_title">圖片搜尋</string>
+    <string name="agent_tools_image_search_desc">聯網搜尋圖片並把結果傳送到聊天；預設關閉。</string>
+    <string name="agent_tools_js_plugins_title">自訂 JS 外掛</string>
+    <string name="agent_tools_js_plugins_desc">本機 JavaScript 工具（Rhino）。程式碼函式接收 input 並回傳結果。</string>
+    <string name="agent_tools_plugins_imported">已匯入 %1$d 個外掛</string>
+    <string name="agent_tools_plugins_import_failed">外掛檔案匯入失敗</string>
+    <string name="agent_tools_file_tools_title">檔案工具（實驗）</string>
+    <string name="agent_tools_file_tools_desc">預設關閉。允許 Agent 在應用程式工作區內列出目錄、讀寫檔案和建立資料夾。實驗性功能；寫入需要確認。</string>
+    <string name="workspace_location_title">工作區位置</string>
+    <string name="workspace_location_desc">選擇檔案工具使用的工作區資料夾。</string>
+    <string name="workspace_location_default">預設工作區</string>
+    <string name="workspace_mode_title">檔案權限模式</string>
+    <string name="workspace_mode_workspace">工作區內修改</string>
+    <string name="workspace_mode_full">完全權限</string>
+    <string name="workspace_full_permission_hint">完全權限需要 Android 所有檔案存取權限。</string>
+    <string name="workspace_path_title">選擇工作區路徑</string>
+    <string name="workspace_path_reset">恢復預設</string>
+    <string name="agent_tools_unrestricted_title">無限制模式</string>
+    <string name="agent_tools_unrestricted_desc">預設關閉。開啟後模型呼叫工具不再彈出確認。風險很高，僅用於可信任務。</string>
+    <string name="agent_tools_unrestricted_enabled">無限制模式已開啟：工具呼叫將不再詢問確認。</string>
 </resources>

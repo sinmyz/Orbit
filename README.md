@@ -10,17 +10,18 @@ Orbit is a non-commercial fork of **MobiInfer-Android**. It runs large multimoda
 
 ---
 
-## Optimization scope and latest progress (0.3.1)
+## Optimization scope and latest progress (0.5.6)
 
 Orbit makes changes **only at the Android application layer**. It does not modify, rebuild, or vendor a patched inference engine, and it does not alter model weights, quantization, KV-cache precision, context length, or decoding algorithms. Performance-mode tuning is written by the app as `runtime.json` overrides; inference remains on the pinned upstream engine.
 
-Latest 0.3.1 progress:
+Latest 0.5.6 progress:
 
-- AskUser and four opt-in aggregate system tools remain available (default off).
-- Settings page tabs: Graphics, Performance, Phone control, Diagnostics, About; language/about/update and Theme moved into Settings.
-- DSH-style composer with deep-thinking/web-search pills, plus/context ring and queued next-message sending.
-- Full-screen conversation search, pure-white chat canvas, Material 3 settings, app-layer-only optimization.
-- Native engine: unchanged. Prebuilt JNI: official upstream v0.5.16.1.
+- Settings tabs: Graphics, Performance, Phone control, Plugins, Diagnostics, About.
+- Plugins page includes Agent Tools, Linux Terminal, workspace path, and an opt-in Unrestricted mode.
+- Local HTTP/JS plugins import from one JSON file; JS tools run via Rhino.
+- Experimental file tools are default-off and limited to the workspace unless Full access is selected.
+- image_search (Bing with Wikimedia fallback), device_status, thinking depth, and tool-call parallelism.
+
 
 ---
 

@@ -250,7 +250,8 @@ internal class ChatModelSessionCoordinator(
             defaultCfg = LlamaEngine.getImageGenCfg(ctx),
             templateKnowsTools = templateKnowsTools,
         )
-        return agentToolsCoordinator.composeSystemPrompt(base, language, toolEnabled)
+        val prompt = agentToolsCoordinator.composeSystemPrompt(base, language, toolEnabled)
+        return ThinkingDepthStore.appendInstruction(prompt, ctx)
     }
 
     fun chatSystemPrompt(): String {
