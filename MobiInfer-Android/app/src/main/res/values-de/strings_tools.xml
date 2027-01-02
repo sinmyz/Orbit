@@ -96,4 +96,6 @@
     <string name="ask_user_confirm">Übernehmen</string>
     <string name="agent_tools_system_title">Systemwerkzeuge (experimentell)</string>
     <string name="agent_tools_system_desc">Standardmäßig aus. Aktiviert die vier aggregierten Werkzeuge calendar_reminder, clipboard_share, app_control und device_control. Einige Aktionen benötigen Systemberechtigungen.</string>
+    <string name="agent_tools_limits_title">Werkzeug-Aufrufquote</string>
+    <string name="agent_tools_limits_desc">Ein: 3 Runden / 3 Aufrufe je Runde / 45 Sekunden. Aus: erweitert auf 12 Runden / 12 Aufrufe / 5 Minuten.</string>
 </resources>

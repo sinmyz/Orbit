@@ -10,16 +10,16 @@ Orbit 是基于 **MobiInfer-Android** 的非商业修改版。可**完全本地*
 
 ---
 
-## 优化范围与最新进度（0.1.1）
+## 优化范围与最新进度（0.3.1）
 
 Orbit 只在 **Android 应用层**进行修改。不修改、不重新编译、也不内置经过改动的推理引擎；不改变模型权重、量化、KV 缓存精度、上下文长度或解码算法。性能模式的调优仅由 App 写入 `runtime.json` 覆盖项，推理仍使用固定的上游引擎。
 
-最新 0.1.1 进度：
+最新 0.3.1 进度：
 
-- AskUser 底栏弹窗：选项可选中、支持自定义回答，并有「确定」按钮。
-- 新增 4 个默认关闭的聚合系统工具：`calendar_reminder`、`clipboard_share`、`app_control`、`device_control`。
-- 精简 Agent 工具提示词和 schema；可选工具默认关闭。
-- 恢复应用层性能模式的 prefill 覆盖参数。
+- AskUser 与 4 个默认关闭的聚合系统工具仍保留。
+- 设置页分为图形、性能、手机操控、诊断、关于；语言/关于/检查更新和主题移入设置。
+- 输入框改为大圆角组合栏，含深度思考/联网搜索胶囊、上下文圆环加号与排队发送。
+- 全屏对话搜索、纯白聊天画布、Material 3 设置页；仅做应用层优化。
 - 原生引擎未改；预编译 JNI 仍为官方上游 v0.5.16.1。
 
 ---
@@ -37,29 +37,6 @@ Orbit 只在 **Android 应用层**进行修改。不修改、不重新编译、�
 | Qwen3-VL-4B（HTP） | ✅ 作为第二个模型提供 |
 
 > 注意：部分视觉算子（如位置编码插值 `UPSCALE`）当前回落到 CPU。本分支仅以 Hexagon **v79**（已验证）为目标；v73+ 虽可构建但未在此分支验证。
-
-## 支持的模型
-
-本 NPU 分支在 **模型管理** 中提供两个条目（上游 demo 的其它变体已刻意不在此提供）：
-
-| 模型 | 量化 | 体积 | 说明 |
-| --- | --- | --- | --- |
-| **MiniCPM-V 4.7 35B-A3B** | Q3（混合，tiled 专家） | **~17 GB** | 主线目标。MoE 专家从闪存流式加载；需 Hexagon v79 + ≥12 GB 内存 |
-| **Qwen3-VL-4B-Instruct** | Q4_K_M | ~3.3 GB | 视觉语言模型；语言 + 视觉均在 HTP |
-
-4.7 整包**不是单个 GGUF**，而是常驻主模型 + padding 过的 F16 `mmproj` + Q8_0 DSpark 草稿 + 40 层 tiled 专家文件：
-
-```text
-files/models/minicpm-v-4_7/
-├── minicpm47-les-hexagon.gguf                     # 主模型（不含路由专家）
-├── mmproj-MiniCPM-V-4_7-real-f16-pad4320.gguf     # 视觉编码器（F16）
-├── dspark-MiniCPM-V-4_7-q8_0.gguf                 # DSpark 草稿（Q8_0，必需）
-└── experts-htp-tiled/
-    ├── manifest.json
-    └── layer_000.bin ... layer_039.bin
-```
-
-主模型与 `experts-htp-tiled/` 必须来自同一整包；不匹配或专家文件缺失会导致加载失败。
 
 ## 环境要求
 

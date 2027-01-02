@@ -297,6 +297,14 @@ class ToolOrchestrator(
         val BUILTIN_READ_ONLY_WEB_TOOLS: Set<String> = java.util.Collections.unmodifiableSet(
             linkedSetOf(WEB_SEARCH_TOOL_NAME, FETCH_URL_TOOL_NAME),
         )
+        val BUILTIN_READ_ONLY_TOOLS: Set<String> = java.util.Collections.unmodifiableSet(
+            linkedSetOf(
+                WEB_SEARCH_TOOL_NAME,
+                FETCH_URL_TOOL_NAME,
+                SystemTools.CALENDAR,
+                SystemTools.CLIPBOARD,
+            ),
+        )
         internal const val UNTRUSTED_DATA_CONSENT_REASON: String =
             "turn is tainted by untrusted external data"
 
@@ -670,7 +678,7 @@ class ToolOrchestrator(
 
     private val normalizedAutoAllowReadOnlyTools: Set<String> = config.autoAllowReadOnlyTools
         .map { it.trim().lowercase(Locale.ROOT) }
-        .filter { it in BUILTIN_READ_ONLY_WEB_TOOLS }
+        .filter { it in BUILTIN_READ_ONLY_TOOLS }
         .toSet()
 
     /**

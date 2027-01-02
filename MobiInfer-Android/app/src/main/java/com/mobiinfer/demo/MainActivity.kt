@@ -52,6 +52,7 @@ import com.google.android.material.progressindicator.LinearProgressIndicator
 import com.google.android.material.textfield.TextInputEditText
 import com.mobiinfer.demo.tools.AgentToolsCoordinator
 import com.mobiinfer.demo.tools.AgentToolsPrefsStore
+import com.mobiinfer.demo.diagnostics.MessageDiagnosticsSnapshot
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
@@ -92,6 +93,7 @@ class MainActivity : AppCompatActivity() {
     private var recordingCapped = false
     private var omniCallSheet: BottomSheetDialog? = null
     private lateinit var btnDocument: ImageButton
+    private lateinit var btnInputMore: ContextRingPlusView
     private lateinit var btnThink: MaterialButton
     private lateinit var btnWebSearch: MaterialButton
     private lateinit var btnMenu: ImageButton
@@ -154,6 +156,7 @@ class MainActivity : AppCompatActivity() {
 
     private lateinit var engine: LlamaEngine
     private var contextRefreshJob: Job? = null
+    private var queuedInput: String? = null
 
     private var isModelReady = false
     /** Single source of truth for the model currently resident in [LlamaEngine]. */
@@ -193,6 +196,17 @@ class MainActivity : AppCompatActivity() {
 
     // Returning from "install unknown apps" must resume the install even if the
     // activity was recreated while the user was in Settings.
+    private val conversationSearchLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        if (result.resultCode == android.app.Activity.RESULT_OK) {
+            val id = result.data?.getStringExtra(ConversationSearchActivity.EXTRA_CONVERSATION_ID)
+            if (!id.isNullOrBlank()) {
+                openConversation(id, restoreContext = true)
+            }
+        }
+    }
+
     private val installPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
     ) { otaUpdateCoordinator.retryPendingInstall() }
@@ -805,6 +819,7 @@ class MainActivity : AppCompatActivity() {
         LlamaEngine.migrateLegacyLayoutIfNeeded(applicationContext)
 
         initViews()
+        setupLaunchSplash(savedInstanceState)
         syncSelectedModelUi()
         setupRecyclerView()
         lifecycleScope.launch {
@@ -866,8 +881,6 @@ class MainActivity : AppCompatActivity() {
 
     private fun initViews() {
         recyclerChat = findViewById(R.id.recycler_chat)
-        findViewById<TextView>(R.id.tv_version).text =
-            getString(R.string.version_label, UpdateChecker.normalisedVersionName(UpdateChecker.installedVersionName(this)))
         etInput = findViewById(R.id.et_input)
         btnSend = findViewById(R.id.btn_send)
         btnImage = findViewById(R.id.btn_image)
@@ -878,6 +891,7 @@ class MainActivity : AppCompatActivity() {
         btnVoiceModeToggle = findViewById(R.id.btn_voice_mode_toggle)
         btnHoldToTalk = findViewById(R.id.btn_hold_to_talk)
         btnDocument = findViewById(R.id.btn_document)
+        btnInputMore = findViewById(R.id.btn_input_more)
         btnThink = findViewById(R.id.btn_think)
         btnWebSearch = findViewById(R.id.btn_web_search)
         btnMenu = findViewById(R.id.btn_menu)
@@ -1531,7 +1545,148 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private fun openModelPage() {
+        navigatingInternalActivity = true
+        startActivity(
+            Intent(this, ModelManagerActivity::class.java)
+                .putExtra(ModelManagerActivity.EXTRA_START_PAGE, ModelManagerActivity.PAGE_DOWNLOAD)
+        )
+    }
+
+    private fun openSettingsPage() {
+        navigatingInternalActivity = true
+        startActivity(
+            Intent(this, ModelManagerActivity::class.java)
+                .putExtra(ModelManagerActivity.EXTRA_START_PAGE, ModelManagerActivity.PAGE_DEBUG)
+        )
+    }
+
+    private fun showInputMoreMenu() {
+        val sheet = BottomSheetDialog(this)
+        val content = layoutInflater.inflate(R.layout.sheet_input_more, null)
+        sheet.setContentView(content)
+        val ai = chatAdapter.currentList.asReversed()
+            .firstOrNull { it is ChatMessage.AiMessage } as? ChatMessage.AiMessage
+        val diag = ai?.diagnostics
+        val metrics = ai?.metrics
+        val used = diag?.kvUsedTokens ?: metrics?.contextUsedTokens ?: 0
+        val cap = diag?.kvCapacityTokens ?: metrics?.contextLimitTokens ?: 0
+        val contextPct = MessageDiagnosticsSnapshot.computeContextUsagePercent(used, cap)
+        content.findViewById<TextView>(R.id.tv_sheet_context).text = getString(
+            R.string.context_stats_line,
+            MessageDiagnosticsSnapshot.formatCompactTokens(used),
+            MessageDiagnosticsSnapshot.formatCompactTokens(cap),
+            contextPct,
+        )
+        content.findViewById<com.google.android.material.progressindicator.LinearProgressIndicator>(
+            R.id.progress_sheet_context
+        ).setProgressCompat(contextPct, false)
+        val totalTokens = (metrics?.prefillTokens ?: 0) + (metrics?.decodeTokens ?: 0)
+        val totalMs = metrics?.totalMs ?: 0L
+        val averageTokenSpeed = if (totalMs > 0L) {
+            totalTokens.toDouble() * 1000.0 / totalMs.toDouble()
+        } else 0.0
+        val cached = diag?.cachedTokens ?: 0
+        val prompt = diag?.prefillTokens ?: 0
+        val cachePct = if (prompt > 0) {
+            (cached.toDouble() * 100.0 / prompt.toDouble()).coerceIn(0.0, 100.0).toInt()
+        } else 0
+        content.findViewById<TextView>(R.id.tv_sheet_cache).text =
+            getString(R.string.context_stats_cache, "%.1f".format(cachePct.toDouble()))
+        content.findViewById<com.google.android.material.progressindicator.LinearProgressIndicator>(
+            R.id.progress_sheet_cache
+        ).setProgressCompat(cachePct, false)
+        content.findViewById<TextView>(R.id.tv_sheet_speed).text =
+            getString(R.string.context_stats_avg, "%.1f".format(averageTokenSpeed))
+        val file = content.findViewById<View>(R.id.btn_input_more_file)
+        val image = content.findViewById<View>(R.id.btn_input_more_image)
+        val fileAvailable = ::btnDocument.isInitialized && btnDocument.isEnabled
+        val imageAvailable = ::btnImage.isInitialized && btnImage.isEnabled
+        file.isVisible = true
+        image.isVisible = true
+        file.alpha = if (fileAvailable) 1f else 0.38f
+        image.alpha = if (imageAvailable) 1f else 0.38f
+        file.setOnClickListener { sheet.dismiss(); btnDocument.performClick() }
+        image.setOnClickListener { sheet.dismiss(); btnImage.performClick() }
+        sheet.setOnShowListener {
+            sheet.findViewById<View>(com.google.android.material.R.id.design_bottom_sheet)
+                ?.setBackgroundColor(0)
+        }
+        sheet.show()
+    }
+
+    private fun showContextStats() {
+        val ai = chatAdapter.currentList.asReversed().firstOrNull { it is ChatMessage.AiMessage } as? ChatMessage.AiMessage
+        val diag = ai?.diagnostics
+        val metrics = ai?.metrics
+        val used = diag?.kvUsedTokens ?: metrics?.contextUsedTokens ?: 0
+        val cap = diag?.kvCapacityTokens ?: metrics?.contextLimitTokens ?: 0
+        val lines = ArrayList<String>()
+        if (cap > 0) {
+            lines += getString(
+                R.string.context_stats_line,
+                MessageDiagnosticsSnapshot.formatCompactTokens(used),
+                MessageDiagnosticsSnapshot.formatCompactTokens(cap),
+                MessageDiagnosticsSnapshot.computeContextUsagePercent(used, cap),
+            )
+        }
+        val prefill = metrics?.prefillTokensPerSecond ?: 0.0
+        val decode = metrics?.decodeTokensPerSecond ?: 0.0
+        if (prefill > 0 || decode > 0) {
+            lines += getString(R.string.context_stats_speed, "%.1f".format(prefill), "%.1f".format(decode))
+        }
+        val cached = diag?.cachedTokens ?: 0
+        val prompt = diag?.prefillTokens ?: 0
+        if (prompt > 0) {
+            val hit = (cached.toDouble() * 100.0 / prompt.toDouble()).coerceIn(0.0, 100.0)
+            lines += getString(R.string.context_stats_cache, "%.1f".format(hit))
+        }
+        if (lines.isEmpty()) lines += getString(R.string.context_stats_empty)
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.context_stats_title)
+            .setMessage(lines.joinToString("\n"))
+            .setPositiveButton(android.R.string.ok, null)
+            .show()
+    }
+
+    private fun refreshContextRing() {
+        if (!::btnInputMore.isInitialized) return
+        val ai = if (::chatAdapter.isInitialized) {
+            chatAdapter.currentList.asReversed().firstOrNull { it is ChatMessage.AiMessage } as? ChatMessage.AiMessage
+        } else null
+        val diag = ai?.diagnostics
+        val used = diag?.kvUsedTokens ?: ai?.metrics?.contextUsedTokens ?: 0
+        val cap = diag?.kvCapacityTokens ?: ai?.metrics?.contextLimitTokens
+            ?: if (::engine.isInitialized) engine.currentLoadedContextSize else 0
+        btnInputMore.setUsage(used, cap)
+    }
+
+    private fun setupLaunchSplash(savedInstanceState: Bundle?) {
+        val splash = findViewById<View>(R.id.launch_splash) ?: return
+        if (savedInstanceState != null) {
+            splash.visibility = View.GONE
+            return
+        }
+        val logo = findViewById<View>(R.id.splash_logo)
+        val title = findViewById<View>(R.id.splash_title)
+        val tagline = findViewById<View>(R.id.splash_tagline)
+        logo.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(650).setInterpolator(
+            android.view.animation.DecelerateInterpolator()
+        ).start()
+        title.animate().alpha(1f).setStartDelay(180).setDuration(550).start()
+        tagline.animate().alpha(1f).setStartDelay(300).setDuration(550).start()
+        splash.postDelayed({
+            splash.animate().alpha(0f).setDuration(420).withEndAction {
+                splash.visibility = View.GONE
+            }.start()
+        }, 1250)
+    }
+
     private fun setupClickListeners() {
+        findViewById<View>(R.id.btn_conversation_search).setOnClickListener {
+            conversationSearchLauncher.launch(Intent(this, ConversationSearchActivity::class.java))
+        }
+        btnInputMore.setOnClickListener { showInputMoreMenu() }
         btnImage.setOnClickListener {
             when {
                 isBusy() -> explainBusy()
@@ -1604,31 +1759,19 @@ class MainActivity : AppCompatActivity() {
         }
         refreshWebSearchQuickButton()
         findViewById<View>(R.id.btn_language).setOnClickListener { showLanguagePicker() }
+        findViewById<View>(R.id.btn_drawer_models).setOnClickListener {
+            drawerLayout.closeDrawers()
+            openModelPage()
+        }
         findViewById<View>(R.id.btn_drawer_settings).setOnClickListener {
             drawerLayout.closeDrawers()
-            navigatingInternalActivity = true
-            startActivity(Intent(this, ModelManagerActivity::class.java))
+            openSettingsPage()
         }
-        findViewById<View>(R.id.btn_drawer_language).setOnClickListener {
-            drawerLayout.closeDrawers()
-            showLanguagePicker()
-        }
-        findViewById<View>(R.id.btn_drawer_about).setOnClickListener {
-            drawerLayout.closeDrawers()
-            navigatingInternalActivity = true
-            startActivity(Intent(this, AboutActivity::class.java))
-        }
-        btnSend.setOnClickListener { if (isBusy()) explainBusy() else handleUserInput() }
+        btnSend.setOnClickListener { handleUserInput() }
         tvTitleModel.setOnClickListener { showModelSelector() }
         btnModelSelect.setOnClickListener { showModelSelector() }
-        btnModelManager.setOnClickListener {
-            navigatingInternalActivity = true
-            startActivity(Intent(this, ModelManagerActivity::class.java))
-        }
-        findViewById<ImageButton>(R.id.btn_top_settings).setOnClickListener {
-            navigatingInternalActivity = true
-            startActivity(Intent(this, ModelManagerActivity::class.java))
-        }
+        btnModelManager.setOnClickListener { openModelPage() }
+        findViewById<ImageButton>(R.id.btn_top_settings).setOnClickListener { openModelPage() }
         findViewById<ImageButton>(R.id.btn_menu).setOnClickListener {
             refreshConversationList()
             rolePresetSheetController.refreshDrawerBadge()
@@ -1668,11 +1811,6 @@ class MainActivity : AppCompatActivity() {
                 )
             }
         }
-        findViewById<View>(R.id.btn_check_update).setOnClickListener {
-            drawerLayout.closeDrawers()
-            otaUpdateCoordinator.checkForUpdates(manual = true)
-        }
-
         etInput.setOnFocusChangeListener { _, hasFocus ->
             if (hasFocus) {
                 collapseAppBar()
@@ -1919,17 +2057,19 @@ class MainActivity : AppCompatActivity() {
                             }
                         }
                     }
-                    is LlamaState.ProcessingSystemPrompt,
+                    is LlamaState.ProcessingSystemPrompt -> {
+                        enableComposerForNextMessage()
+                    }
                     is LlamaState.ProcessingUserPrompt,
                     is LlamaState.Generating -> {
-                        enableInput(false)
+                        enableComposerForNextMessage()
                     }
                     is LlamaState.PrefillingImage -> {
                         isModelReady = true
                         // Video prefill keeps etInput enabled so the user can draft a
                         // question while frames encode; single-image prefill runs right
                         // after Send, so keep input locked until generation completes.
-                        etInput.isEnabled = isVideoProcessingActive()
+                        enableComposerForNextMessage()
                         btnImage.isEnabled = false
                         btnCamera.visibility = View.GONE
                         btnCamera.isEnabled = false
@@ -1979,10 +2119,11 @@ class MainActivity : AppCompatActivity() {
         // instead of looking frozen.
         btnSend.isEnabled = true
         btnSend.alpha = when {
-            busy -> 0.38f
+            busy -> if (etInput.text?.toString().isNullOrBlank()) 0.38f else 1f
             canSend -> 1f
             else -> 0.55f
         }
+        if (!busy && queuedInput != null) maybeRunQueuedMessage()
     }
 
     private fun refreshDuplexComposer(busy: Boolean) {
@@ -2271,6 +2412,21 @@ class MainActivity : AppCompatActivity() {
         dialog.show()
     }
 
+    /** Keep the text composer available while a turn is generating so the next message can be queued. */
+    private fun enableComposerForNextMessage() {
+        etInput.isEnabled = true
+        btnImage.isEnabled = false
+        btnCamera.visibility = View.GONE
+        btnCamera.isEnabled = false
+        btnOmniVoice.isEnabled = false
+        btnOmniVoice.alpha = 0.38f
+        btnVideoCall.isEnabled = false
+        btnVideoCall.alpha = 0.38f
+        btnDocument.isEnabled = false
+        btnDocument.alpha = 0.38f
+        refreshSendButtonState()
+    }
+
     private fun enableInput(enable: Boolean) {
         etInput.isEnabled = enable
         if (!enable) {
@@ -2285,15 +2441,25 @@ class MainActivity : AppCompatActivity() {
             btnDocument.alpha = 0.38f
         } else {
             val allowVision = isSelectedModelVisionAvailable()
-            btnImage.visibility = if (allowVision) View.VISIBLE else View.GONE
+            btnImage.visibility = View.GONE
             btnImage.isEnabled = allowVision
             updateCameraButton(allowVision)
             val allowDoc = !isImageMode()
-            btnDocument.visibility = if (allowDoc) View.VISIBLE else View.GONE
+            btnDocument.visibility = View.GONE
             btnDocument.isEnabled = allowDoc
             btnDocument.alpha = if (allowDoc) 1f else 0.38f
         }
         refreshSendButtonState()
+        if (enable) maybeRunQueuedMessage()
+    }
+
+    private fun maybeRunQueuedMessage() {
+        if (isBusy()) return
+        val next = queuedInput ?: return
+        queuedInput = null
+        etInput.setText(next)
+        etInput.setSelection(etInput.text?.length ?: 0)
+        handleUserInput()
     }
 
     /**
@@ -2439,11 +2605,11 @@ class MainActivity : AppCompatActivity() {
     private fun enableTextInput() {
         etInput.isEnabled = true
         val allowVision = isSelectedModelVisionAvailable()
-        btnImage.visibility = if (allowVision) View.VISIBLE else View.GONE
+        btnImage.visibility = View.GONE
         btnImage.isEnabled = allowVision
         updateCameraButton(allowVision)
         val allowDoc = !isImageMode()
-        btnDocument.visibility = if (allowDoc) View.VISIBLE else View.GONE
+        btnDocument.visibility = View.GONE
         btnDocument.isEnabled = allowDoc
         btnDocument.alpha = if (allowDoc) 1f else 0.38f
         val supportsThinking = LlamaEngine.getSelectedModel(applicationContext).supportsThinking
@@ -2474,7 +2640,7 @@ class MainActivity : AppCompatActivity() {
         val isVision = isSelectedModelVisionAvailable(model)
 
         syncSelectedModelUi()
-        btnImage.visibility = if (isVision) View.VISIBLE else View.GONE
+        btnImage.visibility = View.GONE
         btnImage.isEnabled = isVision && etInput.isEnabled
         updateCameraButton(isVision)
         clearStagedImageIfIncompatible(visionAvailable = isVision, imageMode = isImageMode())
@@ -2552,15 +2718,15 @@ class MainActivity : AppCompatActivity() {
             clearAttachedDocument()
             clearStagedImage()
             val hint = if (model.isH3Video) R.string.h3_video_main_hint else R.string.image_prompt_hint
-            etInput.setHint(hint)
+            etInput.setHint("")
             etInput.contentDescription = getString(hint)
         } else {
             updateCameraButton(isSelectedModelVisionAvailable(model))
-            btnDocument.visibility = View.VISIBLE
+            btnDocument.visibility = View.GONE
             btnDocument.isEnabled = etInput.isEnabled
             btnDocument.alpha = if (etInput.isEnabled) 1f else 0.38f
             documentAttachmentCoordinator.refitAttachedDocumentIfNeeded()
-            etInput.setHint(R.string.hint_input)
+            etInput.setHint("")
             etInput.contentDescription = getString(R.string.hint_input)
         }
         refreshSendButtonState()
@@ -3089,6 +3255,14 @@ class MainActivity : AppCompatActivity() {
         }
         val currentDoc = documentAttachmentCoordinator.attachedDocument
         val imageMode = selected.isImage && isImageMode()
+        if (isBusy() && rawInput.isNotBlank() && currentDoc == null &&
+            currentImageStage() is ImageAttachmentStage.Empty
+        ) {
+            queuedInput = rawInput.trim()
+            etInput.setText("")
+            Toast.makeText(this, R.string.message_queued_next, Toast.LENGTH_SHORT).show()
+            return
+        }
         val defaultDocQuestion = getString(R.string.doc_default_question)
         val defaultImageQuestion = getString(R.string.image_only_prompt)
 
@@ -3284,6 +3458,7 @@ class MainActivity : AppCompatActivity() {
         val list = if (::chatAdapter.isInitialized) chatAdapter.currentList else emptyList()
         val hasContent = list.any { it !is ChatMessage.WelcomeCard }
         layoutEmptyState.isVisible = !hasContent
+        refreshContextRing()
     }
 
     private fun refreshConversationTitle() {
@@ -3457,7 +3632,7 @@ class MainActivity : AppCompatActivity() {
                         hasDiskVision
                     }
                     val showImageBtn = effectiveVision && !isImageMode() && !isOmniDuplexMode(current)
-                    btnImage.visibility = if (showImageBtn) View.VISIBLE else View.GONE
+                    btnImage.visibility = View.GONE
                     btnImage.isEnabled = showImageBtn && etInput.isEnabled
                     updateCameraButton(showImageBtn)
                     clearStagedImageIfIncompatible(visionAvailable = effectiveVision, imageMode = isImageMode())

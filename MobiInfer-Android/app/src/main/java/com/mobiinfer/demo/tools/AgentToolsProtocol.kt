@@ -242,7 +242,7 @@ object AgentToolsProtocol {
     }.trimEnd()
 
     fun calendarReminderSchemaJson(): String =
-        """{"type":"function","function":{"name":"${SystemTools.CALENDAR}","description":"Android calendar, reminder and alarm actions.","parameters":{"type":"object","properties":{"action":{"type":"string","enum":["set_reminder","create_event","query_events","set_alarm"]},"title":{"type":"string"},"description":{"type":"string"},"location":{"type":"string"},"hour":{"type":"integer"},"minute":{"type":"integer"},"begin":{"type":"integer"},"end":{"type":"integer"},"label":{"type":"string"}},"required":["action"]}}}"""
+        """{"type":"function","function":{"name":"${SystemTools.CALENDAR}","description":"Android calendar, reminder and alarm actions.","parameters":{"type":"object","properties":{"action":{"type":"string","enum":["set_reminder","create_event","query_events","set_alarm"]},"title":{"type":"string"},"description":{"type":"string"},"location":{"type":"string"},"hour":{"type":"integer"},"minute":{"type":"integer"},"begin":{"type":"integer","description":"event start, epoch milliseconds (seconds and ISO dates accepted)"},"end":{"type":"integer","description":"event end, epoch milliseconds (seconds and ISO dates accepted)"},"label":{"type":"string"}},"required":["action"]}}}"""
 
     fun clipboardShareSchemaJson(): String =
         """{"type":"function","function":{"name":"${SystemTools.CLIPBOARD}","description":"Read/write the clipboard or share text.","parameters":{"type":"object","properties":{"action":{"type":"string","enum":["read_clipboard","write_clipboard","share_text"]},"text":{"type":"string"}},"required":["action"]}}}"""

@@ -131,6 +131,13 @@ internal class AgentToolsSettingsController(
             refresh()
         }
 
+        val toolLimitsSwitch = activity.findViewById<MaterialSwitch>(R.id.switch_agent_tool_limits)
+        toolLimitsSwitch.setOnCheckedChangeListener { _, enabled ->
+            if (updatingSwitches) return@setOnCheckedChangeListener
+            AgentToolsPrefsStore.setToolLimitsEnabled(activity.applicationContext, enabled)
+            refresh()
+        }
+
         val webFetchSwitch = activity.findViewById<MaterialSwitch>(R.id.switch_agent_web_fetch)
         webFetchSwitch.setOnCheckedChangeListener { _, enabled ->
             if (updatingSwitches) return@setOnCheckedChangeListener
@@ -185,6 +192,8 @@ internal class AgentToolsSettingsController(
             currentConfig.askUserEnabled
         activity.findViewById<MaterialSwitch>(R.id.switch_agent_system_tools).isChecked =
             currentConfig.systemToolsEnabled
+        activity.findViewById<MaterialSwitch>(R.id.switch_agent_tool_limits).isChecked =
+            currentConfig.toolLimitsEnabled
         activity.findViewById<MaterialSwitch>(R.id.switch_agent_web_fetch).isChecked =
             currentConfig.webFetchEnabled
         activity.findViewById<MaterialSwitch>(R.id.switch_agent_web_search).isChecked =

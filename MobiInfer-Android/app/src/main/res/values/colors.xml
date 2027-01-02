@@ -144,4 +144,6 @@
     <color name="video_call_voice_ring_stroke">#38FFFFFF</color>
     <color name="chat_user_bubble">#FFEDF3FE</color>
     <color name="sidebar_fill">#FFF9FAFB</color>
+    <color name="settings_canvas_top">#FFF9F7FD</color>
+    <color name="settings_canvas_bottom">#FFEEF4FB</color>
 </resources>

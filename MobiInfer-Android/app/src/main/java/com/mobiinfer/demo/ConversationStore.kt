@@ -403,6 +403,29 @@ object ConversationStore {
             compareByDescending<ConversationMeta> { it.updatedAt }.thenByDescending { it.createdAt }
         )
 
+    /** Searches conversation titles and message text; newest first. */
+    fun search(context: Context, query: String): List<ConversationMeta> {
+        val q = query.trim()
+        val all = list(context)
+        if (q.isEmpty()) return all
+        return all.filter { meta ->
+            meta.title.contains(q, ignoreCase = true) ||
+                load(context, meta.id).any { messageContainsQuery(it, q) }
+        }
+    }
+
+    private fun messageContainsQuery(message: ChatMessage, query: String): Boolean {
+        val text = when (message) {
+            is ChatMessage.UserMessage ->
+                listOf(message.text, message.documentName, message.documentMeta, message.promptText)
+                    .filterNotNull().joinToString(" ")
+            is ChatMessage.AiMessage -> message.text
+            is ChatMessage.ImageResult -> message.prompt
+            else -> ""
+        }
+        return text.contains(query, ignoreCase = true)
+    }
+
     @Synchronized
     fun currentId(context: Context): String? = loadIndex(context).currentId
 

@@ -92,6 +92,7 @@ data class AgentToolsConfig(
     val mcpServers: List<StoredMcpServer> = emptyList(),
     val askUserEnabled: Boolean = false,
     val systemToolsEnabled: Boolean = false,
+    val toolLimitsEnabled: Boolean = true,
 ) {
     val enabledMcpServers: List<StoredMcpServer>
         get() = mcpServers.filter { it.enabled }
@@ -132,6 +133,7 @@ data class AgentToolsConfig(
         sb.append(";ws=").append(webSearchEnabled)
         sb.append(";ask=").append(askUserEnabled)
         sb.append(";sys=").append(systemToolsEnabled)
+        sb.append(";lim=").append(toolLimitsEnabled)
         if (webSearchEnabled) {
             sb.append(':').append(webSearchProvider.wireName)
         }
@@ -190,6 +192,7 @@ object AgentToolsPrefsStore {
     const val KEY_WEB_SEARCH_ENABLED: String = "web_search_enabled"
     const val KEY_ASK_USER_ENABLED: String = "ask_user_enabled"
     const val KEY_SYSTEM_TOOLS_ENABLED: String = "system_tools_enabled"
+    const val KEY_TOOL_LIMITS_ENABLED: String = "tool_limits_enabled"
     const val KEY_WEB_SEARCH_PROVIDER: String = "web_search_provider"
     const val KEY_WEB_SEARCH_ENDPOINT: String = "web_search_endpoint"
     const val KEY_WEB_SEARCH_API_KEY: String = "web_search_api_key"
@@ -229,6 +232,7 @@ object AgentToolsPrefsStore {
             webSearchEnabled = preferences.getBoolean(KEY_WEB_SEARCH_ENABLED, false),
             askUserEnabled = preferences.getBoolean(KEY_ASK_USER_ENABLED, false),
             systemToolsEnabled = preferences.getBoolean(KEY_SYSTEM_TOOLS_ENABLED, false),
+            toolLimitsEnabled = preferences.getBoolean(KEY_TOOL_LIMITS_ENABLED, true),
             webSearchProvider = provider,
             webSearchEndpoint = search.endpointUrl,
             webSearchApiKey = search.apiKey.orEmpty(),
@@ -246,6 +250,7 @@ object AgentToolsPrefsStore {
             .putBoolean(KEY_WEB_SEARCH_ENABLED, config.webSearchEnabled)
             .putBoolean(KEY_ASK_USER_ENABLED, config.askUserEnabled)
             .putBoolean(KEY_SYSTEM_TOOLS_ENABLED, config.systemToolsEnabled)
+            .putBoolean(KEY_TOOL_LIMITS_ENABLED, config.toolLimitsEnabled)
             .putWebSearchSettings(preferences, config.toWebSearchProviderConfig())
             .putString(KEY_MCP_SERVERS_JSON, serializeMcpServersJson(config.mcpServers))
             .apply()
@@ -263,6 +268,9 @@ object AgentToolsPrefsStore {
 
     fun setSystemToolsEnabled(context: Context, enabled: Boolean) =
         prefs(context).edit().putBoolean(KEY_SYSTEM_TOOLS_ENABLED, enabled).apply()
+
+    fun setToolLimitsEnabled(context: Context, enabled: Boolean) =
+        prefs(context).edit().putBoolean(KEY_TOOL_LIMITS_ENABLED, enabled).apply()
 
     fun setWebSearchEnabled(context: Context, enabled: Boolean) =
         setWebSearchEnabled(prefs(context), enabled)

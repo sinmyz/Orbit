@@ -132,4 +132,6 @@
     <color name="model_card_shadow">#00000000</color>
     <color name="chat_user_bubble">#FF2C2C2E</color>
     <color name="sidebar_fill">#FF1B1B1C</color>
+    <color name="settings_canvas_top">#FF121214</color>
+    <color name="settings_canvas_bottom">#FF17181C</color>
 </resources>

@@ -96,4 +96,6 @@
     <string name="ask_user_confirm">确定</string>
     <string name="agent_tools_system_title">系统工具（实验）</string>
     <string name="agent_tools_system_desc">默认关闭。启用 calendar_reminder、clipboard_share、app_control、device_control 四个聚合工具；部分动作需要系统权限。</string>
+    <string name="agent_tools_limits_title">工具调用额度限制</string>
+    <string name="agent_tools_limits_desc">开启：每轮 3 轮 / 每轮 3 个 / 45 秒。关闭：放宽到 12 轮 / 每轮 12 个 / 5 分钟。</string>
 </resources>

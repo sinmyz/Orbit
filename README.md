@@ -10,16 +10,16 @@ Orbit is a non-commercial fork of **MobiInfer-Android**. It runs large multimoda
 
 ---
 
-## Optimization scope and latest progress (0.1.1)
+## Optimization scope and latest progress (0.3.1)
 
 Orbit makes changes **only at the Android application layer**. It does not modify, rebuild, or vendor a patched inference engine, and it does not alter model weights, quantization, KV-cache precision, context length, or decoding algorithms. Performance-mode tuning is written by the app as `runtime.json` overrides; inference remains on the pinned upstream engine.
 
-Latest 0.1.1 progress:
+Latest 0.3.1 progress:
 
-- AskUser bottom sheet with selectable options, a custom answer field, and a Confirm button.
-- Four opt-in aggregate system tools: `calendar_reminder`, `clipboard_share`, `app_control`, and `device_control`.
-- Agent-tool prompt/schema compaction; optional tools stay off by default.
-- Restored app-level performance-mode prefill overrides.
+- AskUser and four opt-in aggregate system tools remain available (default off).
+- Settings page tabs: Graphics, Performance, Phone control, Diagnostics, About; language/about/update and Theme moved into Settings.
+- DSH-style composer with deep-thinking/web-search pills, plus/context ring and queued next-message sending.
+- Full-screen conversation search, pure-white chat canvas, Material 3 settings, app-layer-only optimization.
 - Native engine: unchanged. Prebuilt JNI: official upstream v0.5.16.1.
 
 ---
@@ -37,32 +37,6 @@ Latest 0.1.1 progress:
 | Qwen3-VL-4B (HTP) | ✅ Available as a second model |
 
 > Keep in mind: some vision operators (e.g. position-embedding `UPSCALE`) currently fall back to CPU. Only Hexagon **v79** (validated) is targeted; v73+ builds are produced but not validated on this branch.
-
-## Supported models
-
-This NPU branch offers five entries in **Model Manager** (the upstream demo's other variants are intentionally not shipped here):
-
-| Model | Quant | Size | Notes |
-| --- | --- | --- | --- |
-| **MiniCPM-V 4.7 35B-A3B** | Q3 (mixed, tiled experts) | **~17 GB** | Main target. MoE experts streamed from flash; needs Hexagon v79 + ≥12 GB RAM |
-| **Qwen3.5-35B-A3B** | Q4_K_M (tiled experts) | **~25 GB** | `qwen35moe`, vision + text, LES + DFlash |
-| **Sage-A1.5 35B-A3B** | Q4_K_M (tiled experts) | **~25 GB** | `qwen35moe`, vision + text (agentic), 41 expert layers, LES |
-| **Qwen3-30B-A3B** | Q4_K_M (tiled experts) | **~20 GB** | `qwen3moe`, text-only, LES + external experts |
-| **Qwen3-VL-4B-Instruct** | Q4_K_M | ~3.3 GB | Vision-language; language + vision on HTP |
-
-The 4.7 bundle is **not a single GGUF**. It ships a resident main model, a padded F16 `mmproj`, a Q8_0 DSpark draft, and 40 tiled expert layer files:
-
-```text
-files/models/minicpm-v-4_7/
-├── minicpm47-les-hexagon.gguf                     # main model (no routed experts)
-├── mmproj-MiniCPM-V-4_7-real-f16-pad4320.gguf     # vision encoder (F16)
-├── dspark-MiniCPM-V-4_7-q8_0.gguf                 # DSpark draft (Q8_0, required)
-└── experts-htp-tiled/
-    ├── manifest.json
-    └── layer_000.bin ... layer_039.bin
-```
-
-Keep the main model and `experts-htp-tiled/` from the same bundle — a mismatch or missing expert file refuses to load.
 
 ## Requirements
 

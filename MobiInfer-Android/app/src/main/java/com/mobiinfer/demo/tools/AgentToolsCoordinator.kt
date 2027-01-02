@@ -97,7 +97,7 @@ class AgentToolsEngine(
     private val httpClient: SafeHttpClient = SafeHttpClient(),
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
     private val orchestratorConfig: ToolOrchestrator.Config = ToolOrchestrator.Config(
-        autoAllowReadOnlyTools = ToolOrchestrator.BUILTIN_READ_ONLY_WEB_TOOLS,
+        autoAllowReadOnlyTools = ToolOrchestrator.BUILTIN_READ_ONLY_TOOLS,
     ),
     private val blockedLocalPortsProvider: () -> Set<Int> = { AgentToolsRuntime.currentBlockedLocalPorts() },
     private val clockNanos: () -> Long = System::nanoTime,
@@ -309,10 +309,19 @@ class AgentToolsEngine(
             )
             systemTools.zip(names).forEach { (handler, name) -> handlers[name] = handler }
         }
+        val effectiveConfig = if (config.toolLimitsEnabled) {
+            orchestratorConfig
+        } else {
+            orchestratorConfig.copy(
+                maxRoundsPerTurn = 12,
+                maxCallsPerRound = 12,
+                maxTurnWallMs = 300_000L,
+            )
+        }
         return ToolOrchestrator(
             handlers = handlers,
             consentPrompter = consentPrompter?.let { linuxShell?.consent(it) ?: it },
-            config = orchestratorConfig,
+            config = effectiveConfig,
             clockNanos = clockNanos,
         )
     }
@@ -526,7 +535,7 @@ class AgentToolsEngine(
                 callId = parsed.callId,
                 toolName = normalizedName,
                 argumentsJson = parsed.argumentsJson,
-                risk = McpToolClassifier.ToolRisk.MUTATING_OR_SENSITIVE,
+                risk = SystemTools.risk(parsed.argumentsJson),
             )
         }
         if (normalizedName == LinuxShellTool.NAME) {

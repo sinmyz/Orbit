@@ -138,41 +138,51 @@
 
                 <LinearLayout
                     android:id="@+id/layout_tool_activity_header"
-                    android:layout_width="wrap_content"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:background="@drawable/bg_monitor_status_pill"
+                    android:background="@drawable/bg_tool_trace_card"
                     android:clickable="true"
                     android:focusable="true"
                     android:gravity="center_vertical"
                     android:orientation="horizontal"
-                    android:paddingHorizontal="8dp"
-                    android:paddingVertical="3dp">
+                    android:paddingHorizontal="12dp"
+                    android:paddingVertical="10dp">
+
+                    <ImageView
+                        android:layout_width="16dp"
+                        android:layout_height="16dp"
+                        android:importantForAccessibility="no"
+                        android:src="@drawable/ic_tune"
+                        app:tint="?attr/colorPrimary" />
 
                     <TextView
                         android:id="@+id/tv_tool_activity_arrow"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
+                        android:layout_marginStart="8dp"
                         android:includeFontPadding="false"
                         android:text="▸"
-                        android:textColor="?attr/colorOnSurfaceVariant"
+                        android:textColor="?attr/colorPrimary"
                         android:textSize="11.5sp" />
 
                     <TextView
                         android:id="@+id/tv_tool_activity_label"
-                        android:layout_width="wrap_content"
+                        android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="4dp"
+                        android:layout_weight="1"
                         android:fontFamily="sans-serif-medium"
-                        android:textColor="?attr/colorOnSurfaceVariant"
-                        android:textSize="11.5sp" />
+                        android:textColor="?attr/colorOnSurface"
+                        android:textSize="12.5sp" />
                 </LinearLayout>
 
                 <TextView
                     android:id="@+id/tv_tool_activity_details"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="4dp"
-                    android:layout_marginTop="4dp"
+                    android:layout_marginTop="6dp"
+                    android:background="@drawable/bg_tool_trace_card"
+                    android:padding="10dp"
                     android:fontFamily="monospace"
                     android:lineSpacingMultiplier="1.15"
                     android:textColor="?attr/colorOnSurfaceVariant"

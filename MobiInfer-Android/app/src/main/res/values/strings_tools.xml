@@ -96,4 +96,6 @@
     <string name="ask_user_confirm">Confirm</string>
     <string name="agent_tools_system_title">System tools (experimental)</string>
     <string name="agent_tools_system_desc">Off by default. Enables the four aggregate tools calendar_reminder, clipboard_share, app_control and device_control. Some actions need system permissions.</string>
+    <string name="agent_tools_limits_title">Tool call quota</string>
+    <string name="agent_tools_limits_desc">On: 3 rounds / 3 calls per round / 45 seconds per turn. Off: relaxed to 12 rounds / 12 calls / 5 minutes.</string>
 </resources>

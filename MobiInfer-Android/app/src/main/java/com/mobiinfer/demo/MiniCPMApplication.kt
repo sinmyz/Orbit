@@ -46,6 +46,7 @@ class MiniCPMApplication : Application() {
         if (probeProcess) return
         configureVulkanPipelineCache()
         LocaleManager.applyOnAppStart(this)
+        ThemeManager.apply(this)
         ModelPrefsStore.seedDeviceDefaults(this)
         // Restore the last local-GGUF scan snapshot synchronously so a selected
         // scanned model still resolves before the first async filesystem scan.

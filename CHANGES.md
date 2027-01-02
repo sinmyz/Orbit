@@ -72,3 +72,73 @@ written by the app; native inference remains the pinned upstream engine.
 - Four opt-in aggregate system tools remain available (default off).
 - Agent-tool prompt/schema compaction remains.
 - Native engine and prebuilt JNI are unchanged from upstream v0.5.16.1.
+
+## Orbit 0.1.2
+
+- Fixed calendar event creation using 1970 dates; timestamps now accept epoch milliseconds/seconds and ISO strings.
+- Added a DSH-style context ring + plus button for file/image actions and context/cache statistics.
+- Split the drawer into Models and Settings pages; the top-right button opens Models; About is at the bottom.
+- Added license detail dialogs in About.
+- Added a launch animation.
+- Added a tool-call quota switch (relaxed limits when off) and auto-allow for read-only system queries.
+- Restyled tool activity cards.
+
+## Orbit 0.2.1
+
+- Settings page tabs now: Graphics, Performance, Phone control, Diagnostics, About; model tabs are hidden in Settings.
+- Language, About, and Check updates moved into Settings.
+- Input plus button now opens a bottom sheet with square buttons.
+- Splash tagline: 本地运行·离线推理。
+- Send button uses an upward arrow; messages entered during generation are queued for the next step.
+- Conversation drawer adds content search.
+
+## Orbit 0.2.2
+
+- Fixed Graphics settings visibility when a language model is selected.
+- Reworked the input plus sheet with inline context/speed/cache stats and icon-only file/image controls at the bottom.
+- Replaced drawer search with a dedicated search sheet to avoid the white keyboard overlay.
+- Centered the Settings toolbar title.
+
+## Orbit 0.2.3
+
+- Main drawer footer actions are now a bottom icon-only bar.
+- Plus sheet keeps the file/image square buttons and places context/speed/cache lines below them; empty data shows zero.
+- Removed the gray chat input hint.
+
+## Orbit 0.2.4
+
+- Plus sheet: file/photo buttons restored and always visible; prefill+decode replaced by one average-token line at the bottom.
+- Settings restyled toward HyperOS 4 soft glass: gradient canvas, translucent cards, larger radii, glass tab bar, centered title.
+- Removed empty card/header gaps in Settings categories.
+
+## Orbit 0.2.5
+
+- Settings visual style returned to the Material 3 white-card layout.
+- Orbit Screen Assistance switch row aligned with other settings.
+- Added Theme: default, follow phone wallpaper (Material You), or custom seed color.
+
+## Orbit 0.2.6
+
+- Conversation search now opens a full-screen Search Activity instead of a bottom sheet.
+
+## Orbit 0.2.7
+
+- Text composer remains enabled during generation so the next message can be typed and queued.
+
+## Orbit 0.2.8
+
+- Send button no longer blocks while busy; next message enters the queue.
+- Composer stays enabled during system prompt processing too.
+
+## Orbit 0.2.9
+
+- Default theme input bar colors restored to the previous static white/gray resources.
+
+## Orbit 0.3.0
+
+- Input bar redesigned as a large rounded composer: text on top, deep-thinking/web-search pills and plus/send controls on the bottom row.
+- Replaced deep-thinking and web-search icons with atom and globe icons.
+
+## Orbit 0.3.1
+
+- Chat canvas, top bar and input area background set to pure white.

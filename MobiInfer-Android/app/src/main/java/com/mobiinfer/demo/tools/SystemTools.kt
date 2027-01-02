@@ -48,11 +48,67 @@ object SystemTools {
             else -> null
         }
 
+    internal fun longValue(args: Map<*, *>?, key: String): Long? =
+        when (val value = args?.get(key)) {
+            is Number -> value.toLong()
+            is String -> value.trim().toLongOrNull()
+            else -> null
+        }
+
+    /**
+     * Calendar intents need epoch milliseconds. Models sometimes send seconds
+     * or a date string; accepting both avoids silent 1970 dates.
+     */
+    internal fun timeMillis(args: Map<*, *>?, key: String): Long? {
+        val raw = args?.get(key) ?: return null
+        val numeric = when (raw) {
+            is Number -> raw.toLong()
+            is String -> raw.trim().toLongOrNull()
+            else -> null
+        }
+        if (numeric != null) {
+            return when {
+                numeric >= 100_000_000_000L -> numeric
+                numeric >= 1_000_000_000L -> numeric * 1000L
+                else -> null
+            }
+        }
+        val text = raw as? String ?: return null
+        val patterns = listOf(
+            "yyyy-MM-dd'T'HH:mm:ssXXX",
+            "yyyy-MM-dd'T'HH:mm:ss'Z'",
+            "yyyy-MM-dd'T'HH:mm:ss",
+            "yyyy-MM-dd HH:mm",
+            "yyyy-MM-dd",
+        )
+        val parser = java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ssXXX", java.util.Locale.US).apply {
+            isLenient = false
+        }
+        for (pattern in patterns) {
+            parser.applyPattern(pattern)
+            val parsed = runCatching { parser.parse(text) }.getOrNull()
+            if (parsed != null) return parsed.time
+        }
+        return null
+    }
+
     internal fun ok(request: ToolCallRequest, message: String): ToolExecutionResult =
         ToolExecutionResult(request.callId, request.toolName, message, isError = false)
 
     internal fun fail(request: ToolCallRequest, message: String): ToolExecutionResult =
         ToolExecutionResult(request.callId, request.toolName, message, isError = true)
+
+    internal fun risk(argumentsJson: String): McpToolClassifier.ToolRisk {
+        val args = runCatching {
+            LocalServerChatClient.MinimalJson.parse(argumentsJson) as? Map<*, *>
+        }.getOrNull()
+        val tool = (args?.get("action") as? String)?.trim()?.lowercase(Locale.ROOT)
+        return if (tool == "query_events" || tool == "read_clipboard") {
+            McpToolClassifier.ToolRisk.READ_ONLY
+        } else {
+            McpToolClassifier.ToolRisk.MUTATING_OR_SENSITIVE
+        }
+    }
 
     internal fun start(context: Context, intent: Intent, request: ToolCallRequest): ToolExecutionResult {
         return try {
@@ -86,13 +142,18 @@ private class CalendarReminderTool(private val context: Context) : ToolHandler {
             }
             "create_event" -> {
                 val title = SystemTools.text(args, "title") ?: "Orbit"
+                val explicitBegin = SystemTools.timeMillis(args, "begin")
+                val explicitEnd = SystemTools.timeMillis(args, "end")
+                val begin = explicitBegin ?: (System.currentTimeMillis() + 60L * 60 * 1000)
+                val end = explicitEnd?.takeIf { it > begin } ?: (begin + 60L * 60 * 1000)
                 val intent = Intent(Intent.ACTION_INSERT).apply {
                     data = CalendarContract.Events.CONTENT_URI
                     putExtra(CalendarContract.Events.TITLE, title)
+                    putExtra(CalendarContract.EXTRA_EVENT_BEGIN_TIME, begin)
+                    putExtra(CalendarContract.EXTRA_EVENT_END_TIME, end)
+                    putExtra(CalendarContract.Events.EVENT_TIMEZONE, java.util.TimeZone.getDefault().id)
                     SystemTools.text(args, "description")?.let { putExtra(CalendarContract.Events.DESCRIPTION, it) }
                     SystemTools.text(args, "location")?.let { putExtra(CalendarContract.Events.EVENT_LOCATION, it) }
-                    SystemTools.intValue(args, "begin")?.let { putExtra(CalendarContract.EXTRA_EVENT_BEGIN_TIME, it.toLong()) }
-                    SystemTools.intValue(args, "end")?.let { putExtra(CalendarContract.EXTRA_EVENT_END_TIME, it.toLong()) }
                 }
                 SystemTools.start(context, intent, request)
             }

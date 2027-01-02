@@ -13,6 +13,8 @@ import android.util.Log
 import android.view.View
 import android.view.WindowManager
 import android.widget.EditText
+import android.widget.ImageView
+import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.TextView
 import android.widget.Toast
@@ -35,6 +37,7 @@ import com.google.android.material.button.MaterialButton
 import com.google.android.material.button.MaterialButtonToggleGroup
 import com.google.android.material.textfield.TextInputEditText
 import com.google.android.material.materialswitch.MaterialSwitch
+import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.slider.Slider
 import com.mobiinfer.demo.autopilot.AutopilotRuntime
 import com.mobiinfer.demo.capability.CompatibilityVerdict
@@ -89,7 +92,8 @@ class ModelManagerActivity : AppCompatActivity() {
 
     private var selectedTab = ModelManagerTab.LLM
     private var settingsPage = SettingsPage.DOWNLOAD
-    private var debugCategory = DebugCategory.PARAMS
+    private var fixedSettingsPage = false
+    private var debugCategory = DebugCategory.GRAPHICS
     private var sliderImageWidth: Slider? = null
     private var sliderImageHeight: Slider? = null
 
@@ -115,6 +119,16 @@ class ModelManagerActivity : AppCompatActivity() {
         }
 
     private val localeSync = LocaleSyncDelegate()
+    private val updateInstallPermissionLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { otaUpdateCoordinator.retryPendingInstall() }
+    private val otaUpdateCoordinator: OtaUpdateCoordinator by lazy {
+        OtaUpdateCoordinator(
+            activity = this,
+            isBusy = { false },
+            launchInstallPermission = { intent -> updateInstallPermissionLauncher.launch(intent) },
+        )
+    }
 
     override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
         super.onConfigurationChanged(newConfig)
@@ -160,9 +174,28 @@ class ModelManagerActivity : AppCompatActivity() {
 
         selectedTab = ModelManagerTab.fromPreference(savedInstanceState?.getString(KEY_CONFIG_TAB))
             ?: if (intent.getBooleanExtra(EXTRA_OPEN_IMAGE_TAB, false)) ModelManagerTab.IMAGE else readStoredTab()
+        val requestedPage = intent.getStringExtra(EXTRA_START_PAGE)
+            ?.let { value -> SettingsPage.entries.firstOrNull { it.name == value } }
+        fixedSettingsPage = requestedPage != null
         settingsPage = savedInstanceState?.getString(KEY_SETTINGS_PAGE)
             ?.let { value -> SettingsPage.entries.firstOrNull { it.name == value } }
+            ?: requestedPage
             ?: SettingsPage.DOWNLOAD
+        toolbar.title = if (settingsPage == SettingsPage.DEBUG) {
+            getString(R.string.settings_entry_title)
+        } else {
+            getString(R.string.models_entry_title)
+        }
+        findViewById<TextView>(R.id.tv_settings_version).text =
+            getString(R.string.version_label, UpdateChecker.normalisedVersionName(UpdateChecker.installedVersionName(this)))
+        findViewById<View>(R.id.btn_settings_theme).setOnClickListener { ThemeManager.choose(this) }
+        findViewById<View>(R.id.btn_settings_language).setOnClickListener { showLanguagePicker() }
+        findViewById<View>(R.id.btn_settings_about).setOnClickListener {
+            startActivity(Intent(this, AboutActivity::class.java))
+        }
+        findViewById<View>(R.id.btn_settings_check_update).setOnClickListener {
+            otaUpdateCoordinator.checkForUpdates(manual = true)
+        }
 
         recyclerModels = findViewById(R.id.recycler_models)
         sliderImageScale = findViewById(R.id.slider_image_scale)
@@ -1792,8 +1825,32 @@ class ModelManagerActivity : AppCompatActivity() {
             ?: if (prefs.getBoolean(KEY_CONFIG_MODE_IMAGE, false)) ModelManagerTab.IMAGE else ModelManagerTab.LLM
     }
 
+    private fun showLanguagePicker() {
+        val sheet = BottomSheetDialog(this)
+        val content = layoutInflater.inflate(R.layout.dialog_language_picker, null)
+        val options = content.findViewById<LinearLayout>(R.id.language_options)
+        val current = LocaleManager.currentLanguage(this)
+        LocaleManager.AppLanguage.entries.forEach { language ->
+            val row = layoutInflater.inflate(R.layout.item_language_option, options, false)
+            row.findViewById<TextView>(R.id.tv_language_name).text = language.displayName
+            row.findViewById<ImageView>(R.id.iv_language_check).isVisible = language == current
+            row.setOnClickListener {
+                sheet.dismiss()
+                if (language != current) localeSync.switchLanguage(this, language)
+            }
+            options.addView(row)
+        }
+        sheet.setContentView(content)
+        sheet.setOnShowListener {
+            sheet.findViewById<View>(com.google.android.material.R.id.design_bottom_sheet)
+                ?.setBackgroundColor(0)
+        }
+        sheet.show()
+    }
+
     private fun setupSettingsPageToggle() {
         val toggle = findViewById<MaterialButtonToggleGroup>(R.id.toggle_settings_page)
+        findViewById<View>(R.id.settings_page_toggle_container).isVisible = !fixedSettingsPage
         toggle.isSaveEnabled = false
         findViewById<View>(R.id.btn_settings_page_download).isSaveEnabled = false
         findViewById<View>(R.id.btn_settings_page_debug).isSaveEnabled = false
@@ -1810,25 +1867,7 @@ class ModelManagerActivity : AppCompatActivity() {
         }
     }
 
-    private fun debugCategoriesFor(tab: ModelManagerTab): List<DebugCategory> = when (tab) {
-        ModelManagerTab.IMAGE -> listOf(
-            DebugCategory.IMAGE,
-            DebugCategory.PERFORMANCE,
-            DebugCategory.DIAGNOSTICS,
-        )
-        ModelManagerTab.OMNI -> listOf(
-            DebugCategory.VOICE,
-            DebugCategory.PARAMS,
-            DebugCategory.PERFORMANCE,
-            DebugCategory.DIAGNOSTICS,
-        )
-        ModelManagerTab.LLM -> listOf(
-            DebugCategory.PARAMS,
-            DebugCategory.PERFORMANCE,
-            DebugCategory.DIAGNOSTICS,
-        )
-        else -> listOf(DebugCategory.PERFORMANCE, DebugCategory.DIAGNOSTICS)
-    }
+    private fun debugCategoriesFor(tab: ModelManagerTab): List<DebugCategory> = DebugCategory.entries
 
     private fun setupDebugCategoryToggle() {
         val toggle = findViewById<MaterialButtonToggleGroup>(R.id.toggle_debug_category)
@@ -1883,59 +1922,59 @@ class ModelManagerActivity : AppCompatActivity() {
         val probed = LlamaEngine.isBackendProbed()
         val npuSupported = probed && LlamaEngine.getActiveBackend().isHexagonNpu
         val showNpuContent = selectedTab.requiresNpu && npuSupported
-        val duplexCapability = if (selectedTab == ModelManagerTab.OMNI) {
+        val debugPage = settingsPage == SettingsPage.DEBUG
+        val duplexCapability = if (selectedTab == ModelManagerTab.OMNI || debugPage) {
             DuplexCapability.resolve(probed, effectiveRuntimeCapabilities())
         } else null
         val showDuplexContent = duplexCapability == DuplexCapability.ELIGIBLE ||
             duplexCapability == DuplexCapability.CROWN_WARNING
-        val debugPage = settingsPage == SettingsPage.DEBUG
-        // Advanced diagnostics and the device capability check are parameter /
-        // debugging tools, not part of the model-download list.
-        val allowedDebugCategories = if (debugPage) {
-            debugCategoriesFor(selectedTab).filter { category ->
-                when (category) {
-                    DebugCategory.IMAGE -> showNpuContent
-                    DebugCategory.VOICE -> showDuplexContent
-                    DebugCategory.PARAMS -> selectedTab == ModelManagerTab.LLM || showDuplexContent
-                    DebugCategory.PERFORMANCE, DebugCategory.DIAGNOSTICS -> true
-                }
-            }.ifEmpty { listOf(DebugCategory.PERFORMANCE, DebugCategory.DIAGNOSTICS) }
-        } else emptyList()
+        val allowedDebugCategories = if (debugPage) DebugCategory.entries else emptyList()
         if (debugPage) {
-            if (debugCategory !in allowedDebugCategories) {
-                debugCategory = allowedDebugCategories.first()
-            }
+            if (debugCategory !in allowedDebugCategories) debugCategory = allowedDebugCategories.first()
             val toggle = findViewById<MaterialButtonToggleGroup>(R.id.toggle_debug_category)
-            if (toggle.checkedButtonId != debugCategory.buttonId) {
-                toggle.check(debugCategory.buttonId)
-            }
+            if (toggle.checkedButtonId != debugCategory.buttonId) toggle.check(debugCategory.buttonId)
             for (category in DebugCategory.entries) {
                 findViewById<View>(category.buttonId).isVisible = category in allowedDebugCategories
             }
         }
         findViewById<View>(R.id.debug_category_bar).isVisible = debugPage
-        val showParams = debugPage && debugCategory == DebugCategory.PARAMS
-        val showVoice = debugPage && debugCategory == DebugCategory.VOICE
-        val showImage = debugPage && debugCategory == DebugCategory.IMAGE
+        findViewById<View>(R.id.config_mode_toggle_container).isVisible = !debugPage
+
+        val showGraphics = debugPage && debugCategory == DebugCategory.GRAPHICS
+        val showGraphicsContent = showGraphics && npuSupported
         val showPerformance = debugPage && debugCategory == DebugCategory.PERFORMANCE
+        val showPhone = debugPage && debugCategory == DebugCategory.PHONE_CONTROL
         val showDiagnostics = debugPage && debugCategory == DebugCategory.DIAGNOSTICS
+        val showAbout = debugPage && debugCategory == DebugCategory.ABOUT
+
+        findViewById<View>(R.id.tv_config_section_models).isVisible = !debugPage
+        findViewById<View>(R.id.card_orphaned_model_storage).isVisible = !debugPage && latestOrphanedDirs.isNotEmpty()
+        findViewById<View>(R.id.btn_import_model).isVisible = selectedTab.showsLanguageSettings && !debugPage
+        findViewById<View>(R.id.group_omni_settings).isVisible = showPhone && showDuplexContent
+        findViewById<View>(R.id.tv_duplex_chat_settings_hint).isVisible = showPhone && showDuplexContent
+        findViewById<View>(R.id.group_llm_settings).isVisible =
+            showGraphics || showPerformance || showPhone || showDiagnostics
+        findViewById<View>(R.id.tv_config_section_inference).isVisible = showPerformance
+        findViewById<View>(R.id.tv_config_section_runtime).isVisible = showPhone
+        findViewById<View>(R.id.card_vision_resolution).isVisible = showGraphicsContent
+        findViewById<View>(R.id.btn_advanced_inference).isVisible = showPerformance
+        if (!showPerformance) {
+            findViewById<View>(R.id.panel_advanced_inference).isVisible = false
+        }
+        findViewById<View>(R.id.card_runtime_settings).isVisible = showPhone
+        findViewById<View>(R.id.settings_local_api).isVisible = showPhone
+        findViewById<View>(R.id.settings_agent_tools).isVisible = showPhone
+        findViewById<View>(R.id.settings_linux_shell).isVisible = showPhone
+        findViewById<View>(R.id.group_image_settings).isVisible = showGraphicsContent
         findViewById<View>(R.id.card_performance_mode).isVisible = showPerformance
         findViewById<View>(R.id.card_static_window).isVisible = showPerformance
         findViewById<View>(R.id.tv_config_section_perfdiag).isVisible = showPerformance
         findViewById<View>(R.id.tv_config_section_diagnostics).isVisible = showDiagnostics
         findViewById<View>(R.id.card_advanced_diagnostics).isVisible = showDiagnostics
         findViewById<View>(R.id.card_device_capability).isVisible = showDiagnostics
-        findViewById<View>(R.id.tv_config_section_models).isVisible = !debugPage
-        findViewById<View>(R.id.card_orphaned_model_storage).isVisible =
-            !debugPage && latestOrphanedDirs.isNotEmpty()
-        findViewById<View>(R.id.btn_import_model).isVisible = selectedTab.showsLanguageSettings && !debugPage
-        findViewById<View>(R.id.group_omni_settings).isVisible = showDuplexContent && showVoice
-        findViewById<View>(R.id.tv_duplex_chat_settings_hint).isVisible = showDuplexContent && showVoice
-        findViewById<View>(R.id.group_llm_settings).isVisible = showParams
-        findViewById<View>(R.id.group_image_settings).isVisible =
-            selectedTab == ModelManagerTab.IMAGE && showNpuContent && showImage
-        findViewById<View>(R.id.btn_h3_video).isVisible =
-            selectedTab == ModelManagerTab.VIDEO && showNpuContent && !debugPage
+        findViewById<View>(R.id.tv_config_section_about).isVisible = showAbout
+        findViewById<View>(R.id.group_about_settings).isVisible = showAbout
+        findViewById<View>(R.id.btn_h3_video).isVisible = selectedTab == ModelManagerTab.VIDEO && showNpuContent && !debugPage
         recyclerModels.isVisible = !debugPage && when {
             duplexCapability != null -> showDuplexContent
             selectedTab.requiresNpu -> showNpuContent
@@ -2774,6 +2813,9 @@ class ModelManagerActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         if (localeSync.syncOnResume(this)) return
+        otaUpdateCoordinator.retryPendingInstall()
+        findViewById<TextView>(R.id.tv_settings_theme_value).text =
+            getString(ThemeManager.labelRes(ThemeManager.mode(this)))
         // Keep the loaded model on standalone thresholds while Model Manager is
         // foregrounded in full-screen, or co-resident when in split/multi-window.
         val multiWindow = Build.VERSION.SDK_INT >= Build.VERSION_CODES.N && isInMultiWindowMode
@@ -2835,11 +2877,11 @@ class ModelManagerActivity : AppCompatActivity() {
     private enum class SettingsPage { DOWNLOAD, DEBUG }
 
     private enum class DebugCategory(val buttonId: Int) {
-        PARAMS(R.id.btn_debug_cat_params),
-        VOICE(R.id.btn_debug_cat_voice),
-        IMAGE(R.id.btn_debug_cat_image),
-        PERFORMANCE(R.id.btn_debug_cat_performance),
-        DIAGNOSTICS(R.id.btn_debug_cat_diagnostics);
+        GRAPHICS(R.id.btn_debug_cat_params),
+        PERFORMANCE(R.id.btn_debug_cat_voice),
+        PHONE_CONTROL(R.id.btn_debug_cat_image),
+        DIAGNOSTICS(R.id.btn_debug_cat_performance),
+        ABOUT(R.id.btn_debug_cat_diagnostics);
 
         companion object {
             fun fromButtonId(id: Int): DebugCategory? = entries.firstOrNull { it.buttonId == id }
@@ -2866,6 +2908,9 @@ class ModelManagerActivity : AppCompatActivity() {
         }
         private val TAG = ModelManagerActivity::class.java.simpleName
         const val EXTRA_OPEN_IMAGE_TAB = "open_image_tab"
+        const val EXTRA_START_PAGE = "start_page"
+        const val PAGE_DOWNLOAD = "DOWNLOAD"
+        const val PAGE_DEBUG = "DEBUG"
         private val TAB_BUTTON_IDS = mapOf(
             ModelManagerTab.LLM to R.id.btn_mode_llm,
             ModelManagerTab.OMNI to R.id.btn_mode_omni,
